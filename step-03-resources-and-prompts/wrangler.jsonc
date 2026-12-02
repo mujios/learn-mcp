@@ -1,0 +1,20 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "learn-mcp-step-03",
+  "main": "src/index.ts",
+  // The day this step was created. Node.js compatibility is on by default
+  // for dates from 2026-08-04, so no nodejs_compat flag is needed.
+  "compatibility_date": "2026-12-02",
+  "observability": {
+    "enabled": true
+  },
+  // Notes live in Workers KV, which every copy of the Worker can read.
+  // Created with: npx wrangler kv namespace create NOTES
+  // A KV namespace ID is not a secret: it only works with your account's token.
+  "kv_namespaces": [
+    {
+      "binding": "NOTES",
+      "id": "1732aae790404779ba684ada06b8bed9"
+    }
+  ]
+}
