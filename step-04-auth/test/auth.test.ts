@@ -151,7 +151,7 @@ describe("roles: admin-only tools and changes that apply on the next call", () =
     expect((await register(admin, "admin-provider")).status).toBe(200);
   });
 
-  it("refuses password sign-up for an email domain that has SSO, so no one can squat an address", async () => {
+  it("refuses password sign-up for a domain with a verified SSO provider, so no one can squat an address", async () => {
     const signUp = (email: string) =>
       exports.default.fetch(`${BASE}/api/auth/sign-up/email`, {
         method: "POST",
@@ -159,8 +159,16 @@ describe("roles: admin-only tools and changes that apply on the next call", () =
         body: JSON.stringify({ name: "Squatter", email, password: "correct-horse-battery" }),
       });
 
-    // admin-provider.example.com got an SSO provider in the test above.
+    // admin-provider.example.com got an SSO provider in the test above, but it
+    // hasn't proved it owns the domain yet: that must not block anyone.
+    expect((await signUp("first@admin-provider.example.com")).status).toBe(200);
+    // Once the DNS check passes, password sign-up for the domain is refused.
+    await env.AUTH_DB.prepare('UPDATE "ssoProvider" SET "domainVerified" = 1 WHERE "providerId" = ?')
+      .bind("admin-provider")
+      .run();
     expect((await signUp("ceo@admin-provider.example.com")).status).toBe(403);
+    // Exact match only: a longer domain is a different one.
+    expect((await signUp("ceo@sub.admin-provider.example.com")).status).toBe(200);
     expect((await signUp("someone@no-sso.example.com")).status).toBe(200);
   });
 

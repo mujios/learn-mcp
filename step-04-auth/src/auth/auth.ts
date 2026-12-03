@@ -5,16 +5,18 @@ import { listCompanyIds, ssoProviderExistsForDomain } from "./membership";
 import { buildAuthOptions } from "./options";
 
 function createAuth() {
+  // wrangler types sees only today's value ("on"); the variable can change.
+  const ssoDomainVerification = String(env.SSO_DOMAIN_VERIFICATION) !== "off";
   return betterAuth(
     buildAuthOptions({
       database: env.AUTH_DB,
       baseURL: env.BETTER_AUTH_URL,
       secret: env.BETTER_AUTH_SECRET,
       listCompanyIds: (userId) => listCompanyIds(env.AUTH_DB, userId),
-      ssoProviderExistsForDomain: (domain) => ssoProviderExistsForDomain(env.AUTH_DB, domain),
+      ssoProviderExistsForDomain: (domain) =>
+        ssoProviderExistsForDomain(env.AUTH_DB, domain, { verifiedOnly: ssoDomainVerification }),
       fetchClientMetadata: fetchClientMetadataOnWorkers,
-      // wrangler types sees only today's value ("on"); the variable can change.
-      ssoDomainVerification: String(env.SSO_DOMAIN_VERIFICATION) !== "off",
+      ssoDomainVerification,
       rateLimit: String(env.AUTH_RATE_LIMIT) !== "off",
     }),
   );

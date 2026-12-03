@@ -69,16 +69,30 @@ function toRole(value: string): Role {
 }
 
 /**
- * Has any company registered an SSO provider for this email domain? A
- * provider's `domain` may list several domains, separated by commas.
+ * Has a company registered an SSO provider for this email domain? With
+ * domain verification on, only providers that proved (by DNS) they own the
+ * domain count: otherwise any admin could register gmail.com and block
+ * everyone's password sign-up. A provider's "domain" may list several,
+ * separated by commas; they are compared exactly, never as a LIKE pattern.
  */
-export async function ssoProviderExistsForDomain(db: D1Database, domain: string): Promise<boolean> {
-  const row = await db
+export async function ssoProviderExistsForDomain(
+  db: D1Database,
+  domain: string,
+  { verifiedOnly }: { verifiedOnly: boolean },
+): Promise<boolean> {
+  const wanted = domain.trim().toLowerCase();
+  const { results } = await db
     .prepare(
-      "SELECT 1 AS found FROM \"ssoProvider\" " +
-        "WHERE ',' || lower(replace(\"domain\", ' ', '')) || ',' LIKE '%,' || ? || ',%' LIMIT 1",
+      'SELECT "domain" FROM "ssoProvider" WHERE instr(lower("domain"), ?) > 0' +
+        (verifiedOnly ? ' AND "domainVerified" = 1' : ''),
     )
-    .bind(domain.toLowerCase())
-    .first<{ found: number }>();
-  return row !== null;
+    .bind(wanted)
+    .all<{ domain: string }>();
+  return results.some((row) =>
+    row.domain
+      .toLowerCase()
+      .split(",")
+      .map((d) => d.trim())
+      .includes(wanted),
+  );
 }
