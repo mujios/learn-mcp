@@ -1,6 +1,6 @@
 # Step 13 notes: Durable jobs with Cloudflare Workflows
 
-**Live MCP URL:** https://learn-mcp-step-13.mujtabamcp.workers.dev/mcp _(after deploy)_
+**Live MCP URL:** https://learn-mcp-step-13.mujtabamcp.workers.dev/mcp (deployed 3 December 2026; 38 live checks passed: see "Tested live")
 
 Steps 7 to 12 still apply; see [TENANCY.md](TENANCY.md), which now lists the Workflow. As in steps 11 and 12, this step connects to Neon without Hyperdrive (the account's free plan allows 10 configs, all used by steps 6 to 10).
 
@@ -58,7 +58,7 @@ If a step runs out of retries, the run catches it and a final step marks the rep
   - a run whose envelope names another company's admin errors in its first step, with the report row untouched;
   - over the tools: another company gets "No report …" from both `get_report_status` and `approve_report`, a member's approval gets 403, and a report still being built can't be approved.
 
-**Local versus deployed:** while an instance waits for its event, the deployed service reports its status as `waiting`. Locally Miniflare reports `running`. So the tests wait on the report's own row in Neon, the source of truth either way.
+**Instance status while waiting:** while an instance waits for its event, both the deployed service and Miniflare reported its status as `running` (checked live on 3 December 2026), not `waiting`. So the tests, and `get_report_status`'s own `status` field, rely on the report's row in Neon (`awaiting_approval`), the source of truth either way.
 
 The data matrix now covers `sales_reports` (17 company tables), and the tool-list test expects the three new tools.
 
@@ -94,8 +94,16 @@ As Demo A (an admin):
 3. "Approve and publish it." The model confirms, calls `approve_report`, and the status becomes `published`.
 4. Signed in as a member, "approve it" is refused with "Forbidden (403)". As the other demo company, the run ID gives "No report …".
 
-**In the Cloudflare dashboard:** **Workers & Pages → Workflows → learn-mcp-step-13-sales-report** lists every instance with its status. Opening one shows each step, its output, its retries and how long it took, and a waiting instance shows the event it's waiting for.
+**In the Cloudflare dashboard:** **Workers & Pages → Workflows → learn-mcp-step-13-sales-report** lists every instance with its status. Opening one shows each step, its output, its retries and how long it took, and a paused instance shows the `wait for approval` step as pending.
 
 **To see a retry for real:** start a report, then pause the `step-13` Neon branch's compute (or briefly revoke the `stockroom_app` password). The month step fails and the dashboard shows it retrying with growing delays. Restore access, and the instance continues from that month.
 
 Screenshots: `claude.png` and `chatgpt.png`, showing a report started, checked until it's built, and approved.
+
+## Tested live (3 December 2026)
+
+The queues `learn-mcp-step-13-order-imports` and `…-dlq` were created, migration 012 ran on the `step-13` production branch (shared and dedicated databases), and the deploy created the `learn-mcp-step-13-sales-report` Workflow. With the two demo accounts seeded, the live server passed **38 of 38 checks**:
+- **The report:** `start_sales_report` answered at once. The live Workflow read 2026 month by month ("reading 2026-01", "reading 2026-04", … as the steps went by), saved a 12-month summary (revenue 3,966,243) and waited for approval.
+- **Isolation:** company B could neither see nor approve A's report.
+- **Publishing:** A's admin approved it, and the publish step re-checked authority and published it.
+- **Earlier steps:** all still pass: imports through the queue, drafts, the rate limit (refused exactly at write 21), skills, widgets and search.
