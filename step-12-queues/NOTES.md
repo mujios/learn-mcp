@@ -1,6 +1,6 @@
 # Step 12 notes: Background work with Queues
 
-**Live MCP URL:** https://learn-mcp-step-12.mujtabamcp.workers.dev/mcp _(after deploy)_
+**Live MCP URL:** https://learn-mcp-step-12.mujtabamcp.workers.dev/mcp (deployed 3 December 2026; live checks passed: see "Tested live")
 
 Steps 7 to 11 still apply; see [TENANCY.md](TENANCY.md), which now lists the queue. As in step 11, this step connects to Neon without Hyperdrive (the account's free plan allows 10 Hyperdrive configs, all used by steps 6 to 10).
 
@@ -107,3 +107,10 @@ As an admin (Demo A), paste [samples/orders-sample.csv](samples/orders-sample.cs
 **In the Cloudflare dashboard:** **Storage & databases → Queues → learn-mcp-step-12-order-imports** shows messages, consumer activity, and retried and failed messages. **…-dlq** shows anything that ran out of retries. The Worker's **Logs** show one line per message: `import message`, with its outcome and `requestId`.
 
 Screenshots: `claude.png` and `chatgpt.png`, showing an import started and its finished status with the bad rows listed.
+
+## Tested live (3 December 2026)
+
+The queues `learn-mcp-step-12-order-imports` and `…-dlq` were created, migration 011 ran on the `step-12` production branch (shared and dedicated databases), and the Worker was deployed. The two demo accounts (sign-ins in the repo's git-ignored `.env.test-accounts`) connected through OAuth and were seeded. Then, on the live server:
+- **Import:** `bulk_import_orders` with [samples/orders-sample.csv](samples/orders-sample.csv) answered at once with an import ID. The **live queue consumer** finished it within seconds: **6 rows imported, 4 failed**, with the right reasons ("2025-02-30" isn't a valid date, no customer with that email, no product named "Unicorn Food", quantity must be 1 to 10,000). The imported order has both its lines.
+- **Isolation:** company B can see neither A's import nor its imported orders.
+- **Earlier steps:** everything from steps 1 to 11 still passes (policies, widgets, skills, drafts, the rate limit).
