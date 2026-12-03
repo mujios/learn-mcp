@@ -1,0 +1,41 @@
+{
+  "name": "learn-mcp-step-05",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Step 05: the Stockroom sales MCP server on Neon Postgres (3NF schema, read-only business tools) behind Better Auth",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "test": "vitest run",
+    "typecheck": "wrangler types && tsc && tsc -p scripts",
+    "cf-typegen": "wrangler types",
+    "auth:migration": "node scripts/generate-auth-migration.ts",
+    "db:migrate:local": "wrangler d1 migrations apply learn-mcp-step-05-auth --local",
+    "db:migrate:remote": "wrangler d1 migrations apply learn-mcp-step-05-auth --remote",
+    "db:generate-flat-sales": "node scripts/generate-flat-sales.ts",
+    "db:migrate": "node scripts/migrate.ts",
+    "db:migrate:production": "node scripts/migrate.ts --production",
+    "db:seed": "node scripts/seed-company.ts",
+    "db:seed:production": "node scripts/seed-company.ts --production"
+  },
+  "dependencies": {
+    "@better-auth/cimd": "1.7.29",
+    "@better-auth/core": "1.7.29",
+    "@better-auth/mcp": "1.7.29",
+    "@better-auth/sso": "1.7.29",
+    "@modelcontextprotocol/server": "2.4.0",
+    "@neondatabase/serverless": "1.2.2",
+    "agents": "0.34.1",
+    "better-auth": "1.7.29",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "1.10.2",
+    "@types/node": "26.6.11",
+    "typescript": "7.0.2",
+    "vite": "8.4.1",
+    "vitest": "4.1.12",
+    "wrangler": "4.170.0"
+  }
+}

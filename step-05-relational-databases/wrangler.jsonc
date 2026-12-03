@@ -1,0 +1,35 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "learn-mcp-step-05",
+  "main": "src/index.ts",
+  // The day this step was created. Node.js compatibility is on by default
+  // for dates from 2026-08-04, so no nodejs_compat flag is needed.
+  "compatibility_date": "2026-12-02",
+  "observability": {
+    "enabled": true
+  },
+  // Auth data only (users, sessions, companies, OAuth clients), owned by
+  // Better Auth. Its own database, so this step never disturbs step 04 while it
+  // is graded. Created with: npx wrangler d1 create learn-mcp-step-05-auth
+  // A D1 database ID is not a secret: it only works with your account.
+  "d1_databases": [
+    {
+      "binding": "AUTH_DB",
+      "database_name": "learn-mcp-step-05-auth",
+      "database_id": "83a4e6ef-5842-4ac4-83a4-e6a64b0b098f",
+      "migrations_dir": "migrations"
+    }
+  ],
+  // The public origin. Not a secret; .env overrides it for `yarn dev`.
+  // Secrets, never in this file: npx wrangler secret put BETTER_AUTH_SECRET
+  // and npx wrangler secret put DATABASE_URL (the step-05 Neon branch).
+  "vars": {
+    "BETTER_AUTH_URL": "https://learn-mcp-step-05.mujtabamcp.workers.dev",
+    // "on": an SSO provider must prove (DNS TXT) it owns its email domain before
+    // anyone can sign in through it. Set "off" only to try SSO with a test
+    // identity provider whose domain you don't control.
+    "SSO_DOMAIN_VERIFICATION": "on",
+    // Limit sign-in and sign-up attempts. The tests turn it off (vitest.config.ts).
+    "AUTH_RATE_LIMIT": "on"
+  }
+}
