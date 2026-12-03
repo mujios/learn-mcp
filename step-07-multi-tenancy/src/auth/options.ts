@@ -63,6 +63,16 @@ export function buildAuthOptions(deps: AuthDeps) {
     // first and blocking the real employee's SSO sign-in.
     hooks: {
       before: createAuthMiddleware(async (ctx) => {
+        // Invitations are accepted only through the link an admin hands over
+        // (/accept-invite?id=…): the random ID in it is the secret. Email
+        // addresses aren't verified yet, so "signed in as the invited email"
+        // alone proves nothing: anyone can sign up as any address. So nothing
+        // may LIST invitations, or a squatter signed up as the invited address
+        // (or a member browsing their company's invitations) could find the ID
+        // and accept it. Our pages never list them.
+        if (ctx.path === "/organization/list-user-invitations" || ctx.path === "/organization/list-invitations") {
+          throw new APIError("FORBIDDEN", { message: "Invitations are only available through their link." });
+        }
         if (ctx.path !== "/sign-up/email") return;
         const email: unknown = ctx.body?.email;
         const domain = typeof email === "string" ? email.split("@").pop()?.trim() : undefined;

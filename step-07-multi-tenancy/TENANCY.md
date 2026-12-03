@@ -89,6 +89,7 @@ Company **A** is on the shared tier, company **B** on the enterprise tier in its
 | A member calling every admin tool | ✅ "Forbidden (403)" for each; reading still works |
 | An admin removing themselves | ✅ refused |
 | An invitation accepted by someone signed in with a different email | ✅ refused; the invited email can accept, and becomes a `member` |
+| Finding an invitation without its link (listing "my invitations" after signing up as the invited address, or a member listing the company's) | ✅ 403: emails aren't verified yet, so the link's random ID is the secret, and nothing may list invitations |
 | `tenantKey`, `tenantObjectName`, `TenantEnvelope`, `isTenantContext` with hostile values | ✅ refused (unit tests) |
 
 **25 of 25 pass**, and the whole step's suite (sign-in, sales, orders, the step 6 data matrix and this one) is **138 of 138**.

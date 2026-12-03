@@ -239,6 +239,13 @@ describe("inviting someone", () => {
       email,
       password: "correct-horse-battery",
     });
+    // Emails aren't verified, so signing up as the address must not be enough to
+    // FIND the invitation: listing is refused, for them and for the company's members.
+    const listMine = await invitee.fetch("/api/auth/organization/list-user-invitations");
+    const listCompany = await a.browser.fetch(`/api/auth/organization/list-invitations?organizationId=${a.orgId}`);
+    expect(listMine.status).toBe(403);
+    expect(listCompany.status).toBe(403);
+    // Only the link (its random ID) lets them in.
     await invitee.post("/api/auth/organization/accept-invitation", { invitationId: id });
     const membership = await env.AUTH_DB.prepare(
       'SELECT "role" FROM "member" WHERE "organizationId" = ? AND "userId" = ?',

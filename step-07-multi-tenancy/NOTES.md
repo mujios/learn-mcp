@@ -32,7 +32,7 @@ All 14 tools, and the `order://` resource, go through the tenant context and rou
 
 ## Members
 
-- `invite_member` (admin) writes an invitation into Better Auth's `invitation` table, the organization plugin's own, valid for 7 days. If a matching pending one exists, it reuses it. It returns a link to `/accept-invite?id=…`. That page signs the person in, then calls the plugin's `accept-invitation`, which checks that the signed-in email is the invited one. There's no email sending yet, so the admin shares the link.
+- `invite_member` (admin) writes an invitation into Better Auth's `invitation` table, the organization plugin's own, valid for 7 days. If a matching pending one exists, it reuses it. It returns a link to `/accept-invite?id=…`. That page signs the person in, then calls the plugin's `accept-invitation`, which checks that the signed-in email is the invited one. There's no email sending yet, so the admin shares the link. **The link is the secret.** Email addresses aren't verified, so anyone can sign up as the invited address. If they could then *list* their invitations, they could accept one without the link. So both of Better Auth's listing endpoints (`list-user-invitations` and `list-invitations`) are refused, and an invitation can only be reached through its random ID in the link (an automated security review caught this).
 - `remove_member` (admin) deletes the `member` row. The person's very next request gets **403**, because membership is checked on every request. You can't remove yourself or the last admin.
 - `list_my_companies` lists every company you're in, and marks the one this connection uses. To work in another, you reconnect and choose it. No tool switches companies.
 
