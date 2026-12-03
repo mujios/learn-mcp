@@ -1,6 +1,6 @@
 # Step 10 notes: Skills over MCP
 
-**Live MCP URL:** https://learn-mcp-step-10.mujtabamcp.workers.dev/mcp _(after deploy)_
+**Live MCP URL:** https://learn-mcp-step-10.mujtabamcp.workers.dev/mcp (deployed 3 December 2026)
 
 **Project defence (milestone 3):** _(video link to add)_
 
@@ -70,9 +70,9 @@ I reviewed the tool descriptions against the skill:
 
 `tests/tenancy/cross-tenant.test.ts` adds the dedicated-tier company's playbook to the cross-tenant suite. The data matrix now covers `company_playbooks` (14 company tables, all with forced RLS), and the tool-list test expects the two new tools.
 
-## Branches (still to fix)
+## Branches
 
-As in steps 5 to 9, every connection string in `.env` points at one Neon branch. Migration 010 was applied there (shared and dedicated databases). It only adds a table, so steps 7 to 9 keep working. Production commands refuse to run until `DATABASE_URL_PRODUCTION` points at a separate `step-10` branch.
+**Production:** the Neon branch `step-10` (`br-calm-brook-bdrhmtbp`, endpoint `ep-weathered-salad-bd3pfq6s`), made from step-09 on 3 December 2026 through the Neon API, so it starts with that branch's schema and data. `DATABASE_URL_PRODUCTION` points at it, so the `:production` scripts now run (`yarn db:migrate:production` found it up to date), and `stockroom_app` has its own password there. Hyperdrive (caching off): `learn-mcp-step-10` (`37b02ec46bd247a494fcf5f300236654`) and `learn-mcp-step-10-enterprise-1` (`90d18b2db17e48edb2ac9958f9de83ab`) for the dedicated `stockroom_enterprise_1` database. **Development** (`yarn dev`, `yarn test`) still uses the shared dev branch `br-twilight-feather-bd4o3pqa`, which steps 5 to 10 all use for tests; that's where new migrations are tried first. A later step's migrations go to its own production branch, so this step's live server isn't affected while it is graded.
 
 ## Run, test and deploy (with yarn)
 

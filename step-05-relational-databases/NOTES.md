@@ -1,6 +1,6 @@
 # Step 05 notes: Relational databases and normal forms with Neon
 
-**Live MCP URL:** https://learn-mcp-step-05.mujtabamcp.workers.dev/mcp _(after deploy)_
+**Live MCP URL:** https://learn-mcp-step-05.mujtabamcp.workers.dev/mcp (deployed 3 December 2026)
 
 ## What I built
 
@@ -24,7 +24,7 @@ The auth data stays in D1. Step 05 has its **own** D1 database, `learn-mcp-step-
 | `step-05` | The deployed Worker (`DATABASE_URL` secret) and `yarn db:migrate:production` |
 | `step-05-dev`, made from `step-05` | `yarn dev`, `yarn test`, `yarn db:migrate`, experiments |
 
-Step 6 makes its own `step-06` branch from `step-05`, so a later migration can't break this step while it is graded. `yarn db:migrate:production` refuses to run if both connection strings point at the same branch.
+Production uses the Neon branch `step-05` (`br-little-fog-bdjjrrvv`, endpoint `ep-jolly-unit-bdvntd1s`), made from the dev branch on 3 December 2026; step 6 has its own `step-06` branch made from it, so a later migration can't break this step while it is graded. `yarn db:migrate:production` refuses to run if both connection strings point at the same branch.
 
 ## Tables, rows and keys, using what we created
 

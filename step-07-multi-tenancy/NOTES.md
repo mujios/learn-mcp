@@ -1,6 +1,6 @@
 # Step 07 notes: Multi-tenant architecture
 
-**Live MCP URL:** https://learn-mcp-step-07.mujtabamcp.workers.dev/mcp _(after deploy)_
+**Live MCP URL:** https://learn-mcp-step-07.mujtabamcp.workers.dev/mcp (deployed 3 December 2026)
 
 The design decisions, the list of every place company data is touched, and the cross-tenant test results are in **[TENANCY.md](TENANCY.md)**. This file is what I built and how to run it.
 
@@ -44,9 +44,9 @@ All 14 tools, and the `order://` resource, go through the tenant context and rou
 - **The dedicated database is a second database on the same Neon branch.** In production, the same binding can point at a separate Neon project (its own compute, region and backups) with no code change. See TENANCY.md.
 - **The `stockroom_app` role belongs to the whole branch**, so the dedicated database uses the same password. `db:app-role` updates every connection string when it rotates the password.
 
-## Branches (still to fix)
+## Branches
 
-As in steps 5 and 6, every connection string in `.env` points at one Neon branch (`br-twilight-feather-bd4o3pqa`). So step 7's migrations, and the `stockroom_enterprise_1` database, were created there, and tested there. Production commands (`:production`) refuse to run until `DATABASE_URL_PRODUCTION` points at a separate `step-07` branch.
+**Production:** the Neon branch `step-07` (`br-sparkling-smoke-bd2dwsqu`, endpoint `ep-small-rain-bdl2uy04`), made from step-06 on 3 December 2026 through the Neon API, so it starts with that branch's schema and data. `DATABASE_URL_PRODUCTION` points at it, so the `:production` scripts now run (`yarn db:migrate:production` found it up to date), and `stockroom_app` has its own password there. Hyperdrive (caching off): `learn-mcp-step-07` (`c13b98cc805d49c9a76b8c051e6832fd`) and `learn-mcp-step-07-enterprise-1` (`f622c0c2fe4f4478b38b1f978d81fe3b`) for the dedicated `stockroom_enterprise_1` database. **Development** (`yarn dev`, `yarn test`) still uses the shared dev branch `br-twilight-feather-bd4o3pqa`, which steps 5 to 10 all use for tests; that's where new migrations are tried first. A later step's migrations go to its own production branch, so this step's live server isn't affected while it is graded.
 
 ## Run, test and deploy (with yarn)
 

@@ -35,11 +35,11 @@
     {
       "binding": "HYPERDRIVE",
       // Replaced by the real ID when the Hyperdrive config is created (see NOTES.md).
-      "id": "00000000000000000000000000000000"
+      "id": "c13b98cc805d49c9a76b8c051e6832fd"
     },
     {
       "binding": "HYPERDRIVE_ENTERPRISE_1",
-      "id": "00000000000000000000000000000001"
+      "id": "f622c0c2fe4f4478b38b1f978d81fe3b"
     }
   ],
   // Small, read-mostly caches keyed by company (org:<orgId>:...): each

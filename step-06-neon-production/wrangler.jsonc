@@ -34,7 +34,7 @@
     {
       "binding": "HYPERDRIVE",
       // Replaced by the real ID when the Hyperdrive config is created (see NOTES.md).
-      "id": "00000000000000000000000000000000"
+      "id": "47534b780ecb41f4be24167e830001ab"
     }
   ],
   // The public origin. Not a secret; .env overrides it for `yarn dev`.

@@ -1,6 +1,6 @@
 # Step 09 notes: Generative UI with MCP Apps
 
-**Live MCP URL:** https://learn-mcp-step-09.mujtabamcp.workers.dev/mcp _(after deploy)_
+**Live MCP URL:** https://learn-mcp-step-09.mujtabamcp.workers.dev/mcp (deployed 3 December 2026)
 
 Everything from steps 7 and 8 still applies (tenant context, router, search by meaning); see [TENANCY.md](TENANCY.md), which now lists the widgets.
 
@@ -77,9 +77,9 @@ I checked the built widgets in Chrome through ext-apps' own **`AppBridge`** (the
 
 The tool-list test now expects `open_order_form`.
 
-## Branches (still to fix)
+## Branches
 
-As in steps 5 to 8, every connection string in `.env` points at one Neon branch. Step 9 adds **no migration**, so nothing changed in the database. Production commands refuse to run until `DATABASE_URL_PRODUCTION` points at a separate `step-09` branch.
+**Production:** the Neon branch `step-09` (`br-mute-dust-bdnu6jmc`, endpoint `ep-jolly-cherry-bdvcon6k`), made from step-08 on 3 December 2026 through the Neon API, so it starts with that branch's schema and data. `DATABASE_URL_PRODUCTION` points at it, so the `:production` scripts now run (`yarn db:migrate:production` found it up to date), and `stockroom_app` has its own password there. Hyperdrive (caching off): `learn-mcp-step-09` (`dc2e3a25a0984648b10e3b22ced5383d`) and `learn-mcp-step-09-enterprise-1` (`6adc028751de4803b236a80947f3210b`) for the dedicated `stockroom_enterprise_1` database. **Development** (`yarn dev`, `yarn test`) still uses the shared dev branch `br-twilight-feather-bd4o3pqa`, which steps 5 to 10 all use for tests; that's where new migrations are tried first. A later step's migrations go to its own production branch, so this step's live server isn't affected while it is graded.
 
 ## Run, test and deploy (with yarn)
 

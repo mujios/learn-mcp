@@ -1,6 +1,6 @@
 # Step 06 notes: Production data tools on Neon: Hyperdrive, writes and row-level security
 
-**Live MCP URL:** https://learn-mcp-step-06.mujtabamcp.workers.dev/mcp _(after deploy)_
+**Live MCP URL:** https://learn-mcp-step-06.mujtabamcp.workers.dev/mcp (deployed 3 December 2026)
 
 ## What I built
 
@@ -90,7 +90,7 @@ After removing all of them: **107 of 107 tests pass**.
 
 ## Branches
 
-The step 6 branches should be `step-06` (made from `step-05`) for production and `step-06-dev` (made from `step-06`) for development. **As of writing, every connection string I was given (for steps 5 and 6, dev and production) points to one Neon branch, `br-twilight-feather-bd4o3pqa`**, so I ran and tested the step 6 migrations there. `yarn db:migrate:production` and `yarn db:app-role:production` refuse to run until the two strings point at different branches, so production stays untouched until then. All the changes are additive (a role, policies, giving up `TRUNCATE`), and step 5 still works on that branch: it connects as the owner, which bypasses RLS.
+**Production:** the Neon branch `step-06` (`br-ancient-shadow-bdqq780g`, endpoint `ep-crimson-silence-bdtfzkq4`), made from step-05 on 3 December 2026 through the Neon API, so it starts with that branch's schema and data. `DATABASE_URL_PRODUCTION` points at it, so the `:production` scripts now run (`yarn db:migrate:production` found it up to date), and `stockroom_app` has its own password there. Hyperdrive (caching off): `learn-mcp-step-06` (`47534b780ecb41f4be24167e830001ab`). **Development** (`yarn dev`, `yarn test`) still uses the shared dev branch `br-twilight-feather-bd4o3pqa`, which steps 5 to 10 all use for tests; that's where new migrations are tried first. A later step's migrations go to its own production branch, so this step's live server isn't affected while it is graded.
 
 ## Choices I made
 
