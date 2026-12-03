@@ -1,0 +1,60 @@
+import { cloudflareTest, readD1Migrations } from "@cloudflare/vitest-plugin";
+import { existsSync } from "node:fs";
+import { defineConfig } from "vitest/config";
+
+// The tests read and write real Postgres: your Neon dev branch, never the
+// step-07 branch. Each test company is deleted afterwards. They connect twice:
+//   as the owner (DATABASE_URL), to set up and check data, bypassing RLS
+//   as stockroom_app (the local Hyperdrive string), exactly as the Worker does
+if (existsSync(".env")) process.loadEnvFile(".env");
+const ownerUrl = process.env.DATABASE_URL;
+const appUrl = process.env.CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE;
+// The enterprise test company's own database (yarn db:create-dedicated --binding HYPERDRIVE_ENTERPRISE_1).
+const dedicatedOwnerUrl = process.env.DATABASE_URL_HYPERDRIVE_ENTERPRISE_1;
+const dedicatedAppUrl = process.env.CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE_ENTERPRISE_1;
+for (const [name, value] of Object.entries({
+  DATABASE_URL: ownerUrl,
+  CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE: appUrl,
+  DATABASE_URL_HYPERDRIVE_ENTERPRISE_1: dedicatedOwnerUrl,
+  CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE_ENTERPRISE_1: dedicatedAppUrl,
+})) {
+  if (!value || value.includes("PASSWORD@HOST")) {
+    throw new Error(`Set ${name} in .env (see .env.example): yarn db:migrate, yarn db:app-role, then yarn db:create-dedicated --binding HYPERDRIVE_ENTERPRISE_1.`);
+  }
+}
+
+// Run the tests inside the Workers runtime (workerd), using the same wrangler
+// config as `yarn dev` and `yarn deploy`, against a fresh local D1 and the Neon dev branch.
+export default defineConfig({
+  plugins: [
+    cloudflareTest(async () => ({
+      wrangler: { configPath: "./wrangler.jsonc" },
+      miniflare: {
+        bindings: {
+          // Test-only values, so tests never use your real secret.
+          BETTER_AUTH_SECRET: "test-only-secret-not-used-anywhere-else-0123456789",
+          BETTER_AUTH_URL: "http://localhost:8787",
+          // The tests sign up many users from one address in seconds.
+          AUTH_RATE_LIMIT: "off",
+          OWNER_DATABASE_URL: ownerUrl as string,
+          OWNER_DATABASE_URL_ENTERPRISE_1: dedicatedOwnerUrl as string,
+          // The auth schema, applied to the test D1 by test/setup.ts.
+          TEST_MIGRATIONS: await readD1Migrations("./migrations"),
+        },
+        // The Worker's HYPERDRIVE binding, pointed straight at the dev branch as stockroom_app.
+        hyperdrives: {
+          HYPERDRIVE: appUrl as string,
+          HYPERDRIVE_ENTERPRISE_1: dedicatedAppUrl as string,
+        },
+      },
+    })),
+  ],
+  test: {
+    setupFiles: ["./test/setup.ts"],
+    // Locally every database call opens a fresh connection straight to Neon
+    // (2.5 to 5 seconds from here: TLS, password check, Neon waking up).
+    // In production Hyperdrive keeps warm connections, so this is test-only.
+    testTimeout: 60_000,
+    hookTimeout: 60_000,
+  },
+});
