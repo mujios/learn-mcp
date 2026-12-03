@@ -218,19 +218,24 @@ describe("membership and roles, re-checked on every request", () => {
 });
 
 describe("inviting someone", () => {
-  it("the invitation link works only for the invited email, and adds them as a member", async () => {
+  it("the invitation needs the link's secret AND the invited email, then adds them as a member", async () => {
     const email = `invitee-${crypto.randomUUID()}@example.com`;
     const invite = await mcpAs(a.token).tool("invite_member", { email, role: "member" });
-    const id = new URL(content(invite).link as string).searchParams.get("id") ?? "";
+    const link = new URL(content(invite).link as string);
+    const id = link.searchParams.get("id") ?? "";
+    const token = link.searchParams.get("token") ?? "";
+    expect(token.length).toBeGreaterThan(30);
 
-    // Someone else, signed in with a different email, can't accept it.
     const stranger = new Browser();
     await stranger.post("/api/auth/sign-up/email", {
       name: "Stranger",
       email: `stranger-${crypto.randomUUID()}@example.com`,
       password: "correct-horse-battery",
     });
-    await expect(stranger.post("/api/auth/organization/accept-invitation", { invitationId: id })).rejects.toThrow();
+    // Someone else, signed in with a different email, can't accept it even WITH the link.
+    await expect(
+      stranger.post("/api/auth/organization/accept-invitation", { invitationId: id, token }),
+    ).rejects.toThrow();
 
     // The invited person can.
     const invitee = new Browser();
@@ -245,8 +250,17 @@ describe("inviting someone", () => {
     const listCompany = await a.browser.fetch(`/api/auth/organization/list-invitations?organizationId=${a.orgId}`);
     expect(listMine.status).toBe(403);
     expect(listCompany.status).toBe(403);
-    // Only the link (its random ID) lets them in.
-    await invitee.post("/api/auth/organization/accept-invitation", { invitationId: id });
+    // Knowing the invitation's ID isn't enough (members can see IDs): without the
+    // link's secret token, or with a wrong one, viewing and accepting are refused.
+    for (const attempt of [{}, { token: "wrong-token" }, { token: token.slice(0, -1) }]) {
+      await expect(
+        invitee.post("/api/auth/organization/accept-invitation", { invitationId: id, ...attempt }),
+      ).rejects.toThrow(/403/);
+    }
+    expect((await invitee.fetch(`/api/auth/organization/get-invitation?id=${id}`)).status).toBe(403);
+    // The whole link lets them in.
+    expect((await invitee.fetch(`/api/auth/organization/get-invitation?id=${id}&token=${token}`)).ok).toBe(true);
+    await invitee.post("/api/auth/organization/accept-invitation", { invitationId: id, token });
     const membership = await env.AUTH_DB.prepare(
       'SELECT "role" FROM "member" WHERE "organizationId" = ? AND "userId" = ?',
     )

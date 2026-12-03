@@ -2,6 +2,7 @@ import type { McpServer } from "@modelcontextprotocol/server";
 import { env } from "cloudflare:workers";
 import { z } from "zod";
 import { getAuth } from "../auth/auth";
+import { issueInvitationToken } from "../auth/invitation-token";
 import {
   countAdmins,
   findMemberByEmail,
@@ -192,7 +193,9 @@ export function registerCompanyTools(
       }
       // Better Auth's organization plugin owns invitations: we write one in its
       // table, and its accept-invitation endpoint (behind /accept-invite) checks
-      // that the person accepting is signed in with this email.
+      // that the person accepting is signed in with this email. Emails aren't
+      // verified yet, so the link also carries a secret token (below) that the
+      // auth hooks require: having the link, not just the address, is what counts.
       const { adapter } = await getAuth().$context;
       const existing = await adapter.findOne<{ id: string; expiresAt: Date; role: string }>({
         model: "invitation",
@@ -217,7 +220,11 @@ export function registerCompanyTools(
                 createdAt: new Date(),
               },
             });
-      const link = `${env.BETTER_AUTH_URL}/accept-invite?id=${encodeURIComponent(invitation.id)}`;
+      // The link's secret: a fresh one every time (an older link stops working).
+      const token = await issueInvitationToken(authDb, invitation.id);
+      const link =
+        `${env.BETTER_AUTH_URL}/accept-invite?id=${encodeURIComponent(invitation.id)}` +
+        `&token=${encodeURIComponent(token)}`;
       const expiresAt = new Date(invitation.expiresAt).toISOString();
       return toolResult(
         `Invitation for ${address} to join ${ctx.companyName} as ${role}. Send them this link ` +

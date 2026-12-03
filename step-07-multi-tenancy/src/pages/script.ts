@@ -139,21 +139,25 @@ const pages = {
 
   "/accept-invite": async () => {
     const id = query.get("id") || "";
+    const token = query.get("token") || "";
     const session = await api("/get-session");
     if (!session) {
-      $("invite-sign-in").href = "/sign-in?next=" + encodeURIComponent("/accept-invite?id=" + id);
+      const back = "/accept-invite?id=" + encodeURIComponent(id) + "&token=" + encodeURIComponent(token);
+      $("invite-sign-in").href = "/sign-in?next=" + encodeURIComponent(back);
       $("invite-need-sign-in").hidden = false;
       return;
     }
-    // Better Auth only shows and accepts an invitation sent to the signed-in email.
-    const invitation = await api("/organization/get-invitation?id=" + encodeURIComponent(id));
+    // Better Auth only shows and accepts an invitation sent to the signed-in
+    // email, and our auth hooks also require the link's secret token.
+    const invitation = await api("/organization/get-invitation?id=" + encodeURIComponent(id) +
+      "&token=" + encodeURIComponent(token));
     $("invite-inviter").textContent = invitation.inviterEmail;
     $("invite-company").textContent = invitation.organizationName;
     $("invite-role").textContent = invitation.role;
     $("invite").hidden = false;
     const answer = (path) => async () => {
       try {
-        await api(path, { invitationId: id });
+        await api(path, { invitationId: id, token });
         $("invite").hidden = true;
         $("invite-done").hidden = false;
       } catch (error) { say(error.message); }

@@ -23,6 +23,8 @@ export type AuthDeps = {
   listCompanyIds: (userId: string) => Promise<string[]>;
   /** Has a company registered an SSO provider for this email domain? */
   ssoProviderExistsForDomain: (domain: string) => Promise<boolean>;
+  /** Is this the secret from this invitation's link? (src/auth/invitation-token.ts) */
+  invitationTokenMatches: (invitationId: unknown, token: unknown) => Promise<boolean>;
   /** Fetches MCP clients' Client ID Metadata Documents. */
   fetchClientMetadata: (input: string | URL | Request, init?: RequestInit) => Promise<Response>;
   /** Require an SSO provider to prove it owns its email domain (DNS TXT) before use. */
@@ -30,6 +32,13 @@ export type AuthDeps = {
   /** Limit sign-in and sign-up attempts per IP address. Off only in tests. */
   rateLimit: boolean;
 };
+
+/** Better Auth's endpoints that act on one invitation: each needs the link's secret token. */
+const INVITATION_PATHS = new Set([
+  "/organization/get-invitation",
+  "/organization/accept-invitation",
+  "/organization/reject-invitation",
+]);
 
 /** The MCP endpoint: tokens are issued for (audience-bound to) exactly this URL. */
 export const mcpResourceFor = (baseURL: string): string => `${baseURL}/mcp`;
@@ -63,13 +72,21 @@ export function buildAuthOptions(deps: AuthDeps) {
     // first and blocking the real employee's SSO sign-in.
     hooks: {
       before: createAuthMiddleware(async (ctx) => {
-        // Invitations are accepted only through the link an admin hands over
-        // (/accept-invite?id=…): the random ID in it is the secret. Email
-        // addresses aren't verified yet, so "signed in as the invited email"
-        // alone proves nothing: anyone can sign up as any address. So nothing
-        // may LIST invitations, or a squatter signed up as the invited address
-        // (or a member browsing their company's invitations) could find the ID
-        // and accept it. Our pages never list them.
+        // Invitations work only through the link an admin hands over
+        // (/accept-invite?id=…&token=…). Email addresses aren't verified yet,
+        // so "signed in as the invited email" proves nothing: anyone can sign
+        // up as any address. And an invitation's ID is not a secret: Better
+        // Auth shows it to the company's members (get-full-organization and
+        // others). So viewing, accepting or rejecting one also needs the
+        // link's secret token, which no API ever returns.
+        if (INVITATION_PATHS.has(ctx.path)) {
+          const id = ctx.body?.invitationId ?? ctx.query?.id;
+          const token = ctx.body?.token ?? ctx.query?.token;
+          if (!(await deps.invitationTokenMatches(id, token))) {
+            throw new APIError("FORBIDDEN", { message: "This invitation link isn't valid. Ask the admin for a new one." });
+          }
+        }
+        // Belt and braces: our pages never list invitations, so nothing may.
         if (ctx.path === "/organization/list-user-invitations" || ctx.path === "/organization/list-invitations") {
           throw new APIError("FORBIDDEN", { message: "Invitations are only available through their link." });
         }

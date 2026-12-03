@@ -1,6 +1,7 @@
 import { betterAuth } from "better-auth";
 import { env } from "cloudflare:workers";
 import { fetchClientMetadataOnWorkers } from "./cimd-fetch";
+import { invitationTokenMatches } from "./invitation-token";
 import { listCompanyIds, ssoProviderExistsForDomain } from "./membership";
 import { buildAuthOptions } from "./options";
 
@@ -13,6 +14,7 @@ function createAuth() {
       baseURL: env.BETTER_AUTH_URL,
       secret: env.BETTER_AUTH_SECRET,
       listCompanyIds: (userId) => listCompanyIds(env.AUTH_DB, userId),
+      invitationTokenMatches: (id, token) => invitationTokenMatches(env.AUTH_DB, id, token),
       ssoProviderExistsForDomain: (domain) =>
         ssoProviderExistsForDomain(env.AUTH_DB, domain, { verifiedOnly: ssoDomainVerification }),
       fetchClientMetadata: fetchClientMetadataOnWorkers,

@@ -27,6 +27,7 @@ const options = buildAuthOptions({
   baseURL: "http://localhost:8787",
   secret: "only-used-to-build-the-schema-not-a-real-secret",
   listCompanyIds: async () => [],
+  invitationTokenMatches: async () => false,
   ssoProviderExistsForDomain: async () => false,
   fetchClientMetadata: () => Promise.reject(new Error("not used")),
   ssoDomainVerification: true,
