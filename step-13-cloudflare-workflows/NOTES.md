@@ -107,3 +107,5 @@ The queues `learn-mcp-step-13-order-imports` and `…-dlq` were created, migrati
 - **Isolation:** company B could neither see nor approve A's report.
 - **Publishing:** A's admin approved it, and the publish step re-checked authority and published it.
 - **Earlier steps:** all still pass: imports through the queue, drafts, the rate limit (refused exactly at write 21), skills, widgets and search.
+
+**Update (4 December 2026):** step 14 onward share this step's sign-in database (the free plan's 10-database limit). Workers sharing it must share `BETTER_AUTH_SECRET`, so this Worker's secret was replaced by the shared one (in the repo's git-ignored `.env.shared-auth`), and the old token-signing key was deleted so a new one was made. Connected clients had to reconnect once. See step 14's NOTES.md.

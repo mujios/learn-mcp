@@ -1,6 +1,6 @@
 # Step 14 notes: Long-running work with Tasks
 
-**Live MCP URL:** https://learn-mcp-step-14.mujtabamcp.workers.dev/mcp _(after deploy)_
+**Live MCP URL:** https://learn-mcp-step-14.mujtabamcp.workers.dev/mcp (deployed 3 December 2026; 51 live checks passed: see "Tested live")
 
 Steps 7 to 13 still apply; see [TENANCY.md](TENANCY.md), which now lists the task methods.
 
@@ -127,3 +127,20 @@ yarn deploy --secrets-file <JSON: BETTER_AUTH_SECRET, APP_DATABASE_URL, APP_DATA
 **MCP Inspector:** it doesn't support Tasks, so call `generate_sales_report`, then `get_report_status` with the run ID. To see the raw task methods, send the JSON-RPC requests above with `"io.modelcontextprotocol/clientCapabilities": {"extensions": {"io.modelcontextprotocol/tasks": {}}}` in `_meta`, or run `yarn test test/tasks.test.ts`.
 
 Screenshots: `claude.png` and `chatgpt.png`, showing a report task running and finishing (in ChatGPT, the fallback with the TaskStatus widget).
+
+## One shared secret for the shared sign-in database
+
+After the first deploy, sign-in failed. The live logs said *"Failed to decrypt private key. Make sure the secret currently in use is the same as the one used to encrypt the private key."* Better Auth stores its token-signing key in the sign-in database, encrypted with `BETTER_AUTH_SECRET`, and steps 13 and 14 had different random secrets for the one database they share. The fix (approved on 4 December 2026):
+- **One secret** for every Worker on the step 13 sign-in database (steps 13+). It's kept in the repo's git-ignored `.env.shared-auth` and set on `learn-mcp-step-13` and `learn-mcp-step-14`. Later steps get the same one.
+- **A new signing key.** The old one, encrypted with step 13's secret, was deleted from `learn-mcp-step-13-auth`, and Better Auth made a new one on first use. Anyone connected to step 13 had to reconnect once (only the demo accounts).
+
+## Tested live (3–4 December 2026)
+
+The new `step-14` branch was migrated from scratch (001 to 013, both databases) and seeded with the two demo companies, and the live server passed **51 of 51 checks**:
+- **Tasks:**
+  - `generate_sales_report` returned a real handle (`resultType: "task"`, a 128-bit `rpt_…` ID), and `tasks/get` followed it to `completed` with the 12-month report inlined.
+  - The same call without the Tasks capability gave an ordinary result with the run ID.
+  - A two-year report went to `input_required` with the elicitation form ("This sales report covers 2 years of orders (2025 to 2026, 24 months to read)…"). Declining through `tasks/update` cancelled it, with the reason.
+  - `tasks/cancel` terminated another run.
+- **Isolation:** company B got `-32602` "Failed to retrieve task: Task not found" for A's task, from `tasks/get` and `tasks/cancel`.
+- **Earlier steps:** everything from steps 1 to 13 still passes: the plain report tools with approval and publish, queue imports, drafts, the rate limit, skills, widgets and search.
