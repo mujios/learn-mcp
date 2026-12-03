@@ -1,0 +1,3 @@
+# Skill files are served byte for byte, with published SHA-256 digests: keep
+# them LF on every machine, so a Windows checkout serves the same bytes.
+src/skills/** text eol=lf
