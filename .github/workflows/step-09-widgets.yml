@@ -29,7 +29,7 @@ jobs:
       - run: yarn build:widgets
       - name: No widget loads anything from outside its own file
         run: |
-          if grep -lE '<script[^>]+src=|rel="stylesheet"' dist/widgets/*/index.html; then
+          if grep -lE '<script[^>]+src=|<link[^>]+rel="stylesheet"' dist/widgets/*/index.html; then
             echo "A widget references an external file; the host's CSP would block it." && exit 1
           fi
       - name: Type-check the widgets and the Worker
