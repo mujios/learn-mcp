@@ -82,3 +82,16 @@ export function setEnvLine(name: string, value: string): void {
   writeFileSync(envFile, `${lines.join("\n").replace(/\n+$/, "")}\n`);
   process.env[name] = value;
 }
+
+const LOCAL_PREFIX = "CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE";
+
+/**
+ * Step 11 has no Hyperdrive: the Worker reads its stockroom_app strings from
+ * APP_DATABASE_URL and APP_DATABASE_URL_<NAME> (secrets in production, .env
+ * for yarn dev). The scripts keep writing the older local names too, because
+ * the eval and explain scripts read them, and mirror them here for yarn dev.
+ */
+export function mirrorForWorker(name: string, value: string): void {
+  if (!name.startsWith(LOCAL_PREFIX)) return;
+  setEnvLine(`APP_DATABASE_URL${name.slice(LOCAL_PREFIX.length)}`, value);
+}

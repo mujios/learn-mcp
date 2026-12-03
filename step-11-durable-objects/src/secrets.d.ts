@@ -6,5 +6,9 @@
 declare namespace Cloudflare {
   interface Env {
     BETTER_AUTH_SECRET: string;
+    /** stockroom_app on the shared database, through Neon's pooler (step 11: no Hyperdrive). */
+    APP_DATABASE_URL: string;
+    /** stockroom_app on the dedicated database stockroom_enterprise_1. */
+    APP_DATABASE_URL_ENTERPRISE_1: string;
   }
 }

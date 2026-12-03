@@ -3,7 +3,7 @@ import { type Query, withTransaction } from "./postgres.ts";
 
 /** Where a database call goes, and for which company (from the verified token). Built by the tenant router. */
 export type TenantConnection = {
-  /** Hyperdrive's connection string (stockroom_app, the least-privilege role). */
+  /** The database's connection string (stockroom_app, the least-privilege role), from a secret. */
   connectionString: string;
   /** The company, from the verified access token. Never from tool input. */
   orgId: string;

@@ -8,9 +8,10 @@ export type Query = <Row extends Record<string, unknown> = Record<string, unknow
 
 /**
  * Opens one connection, runs `work` inside one transaction, and closes it.
- * Through Hyperdrive "opening" is cheap: Hyperdrive already holds warm
- * connections to Neon, so a Worker makes a fresh client per request rather
- * than sharing one across requests (which Workers doesn't allow anyway).
+ * In production the string points at Neon's connection pooler, which keeps
+ * warm connections to Postgres (as Hyperdrive did up to step 10), so a Worker
+ * makes a fresh client per request rather than sharing one across requests
+ * (which Workers doesn't allow anyway).
  */
 export async function withTransaction<T>(
   connectionString: string,

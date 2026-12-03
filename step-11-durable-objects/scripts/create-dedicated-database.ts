@@ -16,7 +16,7 @@
  */
 import { parseArgs } from "node:util";
 import pg from "pg";
-import { databaseNameFor, databaseTarget, ownerUrlName, setEnvLine } from "./database-url.ts";
+import { databaseNameFor, databaseTarget, mirrorForWorker, ownerUrlName, setEnvLine } from "./database-url.ts";
 import { migrateDatabase } from "./migrations.ts";
 
 const { values } = parseArgs({
@@ -80,10 +80,11 @@ try {
 console.log("  removed the demo company's sample rows");
 
 // 4. How stockroom_app reaches it.
-// Wrangler reads CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_<BINDING> for yarn dev.
+// yarn dev reads APP_DATABASE_URL_<NAME> (mirrored below); the eval scripts read the older name.
 const appName =
   target.name === "production"
     ? `APP_DATABASE_URL_PRODUCTION_${binding}`
     : `CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_${binding}`;
 setEnvLine(appName, withDatabase(appUrl));
+mirrorForWorker(appName, withDatabase(appUrl));
 console.log(`Connection strings are in .env as ${ownerUrlName(binding, target.name)} and ${appName}.`);

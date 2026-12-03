@@ -39,15 +39,14 @@ export default defineConfig({
           // The deterministic test embedder: no network, no cost, same vector every run.
           EMBEDDER: "test",
           OWNER_DATABASE_URL: ownerUrl as string,
+          // The Worker's database secrets, pointed at the dev branch as stockroom_app.
+          APP_DATABASE_URL: appUrl as string,
+          APP_DATABASE_URL_ENTERPRISE_1: dedicatedAppUrl as string,
           OWNER_DATABASE_URL_ENTERPRISE_1: dedicatedOwnerUrl as string,
           // The auth schema, applied to the test D1 by test/setup.ts.
           TEST_MIGRATIONS: await readD1Migrations("./migrations"),
         },
-        // The Worker's HYPERDRIVE binding, pointed straight at the dev branch as stockroom_app.
-        hyperdrives: {
-          HYPERDRIVE: appUrl as string,
-          HYPERDRIVE_ENTERPRISE_1: dedicatedAppUrl as string,
-        },
+
       },
     })),
   ],
@@ -55,7 +54,7 @@ export default defineConfig({
     setupFiles: ["./test/setup.ts"],
     // Locally every database call opens a fresh connection straight to Neon
     // (2.5 to 5 seconds from here: TLS, password check, Neon waking up).
-    // In production Hyperdrive keeps warm connections, so this is test-only.
+    // In production the Worker is close to Neon and uses its pooler, so this is test-only.
     testTimeout: 60_000,
     hookTimeout: 60_000,
   },

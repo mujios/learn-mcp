@@ -15,24 +15,38 @@ import {
  * connection string, a binding name or a tier, so tool code is the same for
  * a shared-tier company and an enterprise one.
  *
- * Shared tier: the shared Hyperdrive config, one database for many companies,
+ * Shared tier: the shared database, one database for many companies,
  *   kept apart by row-level security (step 6).
- * Enterprise tier: the company's own Hyperdrive config and its own Neon
- *   database. forTenant still sets the company, and the same RLS policies
- *   are there too, so even a dedicated database checks who is asking.
+ * Enterprise tier: the company's own Neon database. forTenant still sets the
+ *   company, and the same RLS policies are there too, so even a dedicated
+ *   database checks who is asking.
+ *
+ * From step 11 the Worker connects to Neon directly, not through Hyperdrive:
+ * the Cloudflare account's free plan allows 10 Hyperdrive configs, and steps
+ * 6 to 10 use them (see NOTES.md). Each database's stockroom_app connection
+ * string is a Worker secret, pointing at Neon's connection pooler, which
+ * pools connections the way Hyperdrive did. The database names below
+ * ("HYPERDRIVE", "HYPERDRIVE_ENTERPRISE_1") stay as they were, because the
+ * tenants directory stores them.
  */
 export type TenantDatabase = {
   run<T>(work: (query: Query) => Promise<T>, options?: { readOnly?: boolean }): Promise<T>;
 };
 
+/** Which secret holds each database's stockroom_app connection string. */
+const CONNECTION_SECRETS = {
+  HYPERDRIVE: "APP_DATABASE_URL",
+  HYPERDRIVE_ENTERPRISE_1: "APP_DATABASE_URL_ENTERPRISE_1",
+} as const satisfies Record<DatabaseBinding, keyof Env>;
+
 export function databaseFor(env: Env, ctx: Pick<TenantContext, "orgId" | "database">): TenantDatabase {
-  const hyperdrive = env[ctx.database] as Hyperdrive | undefined;
-  if (hyperdrive === undefined) {
+  const connectionString = env[CONNECTION_SECRETS[ctx.database]];
+  if (typeof connectionString !== "string" || connectionString === "") {
     // Fail closed: never fall back to the shared database for a company that
     // is meant to be somewhere else.
-    throw new Error(`No Hyperdrive binding named ${ctx.database}`);
+    throw new Error(`No connection string for database ${ctx.database}`);
   }
-  const connection = { connectionString: hyperdrive.connectionString, orgId: ctx.orgId };
+  const connection = { connectionString, orgId: ctx.orgId };
   return { run: (work, options) => forTenant(connection, work, options) };
 }
 

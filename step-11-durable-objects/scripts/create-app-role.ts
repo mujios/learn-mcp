@@ -11,7 +11,7 @@
  */
 import { randomBytes } from "node:crypto";
 import pg from "pg";
-import { databaseTarget, setEnvLine } from "./database-url.ts";
+import { databaseTarget, mirrorForWorker, setEnvLine } from "./database-url.ts";
 
 const ROLE = "stockroom_app";
 const target = databaseTarget();
@@ -50,6 +50,7 @@ url.searchParams.delete("channel_binding");
 url.searchParams.set("sslmode", "require");
 
 setEnvLine(envName, url.toString());
+mirrorForWorker(envName, url.toString());
 
 // The role belongs to the whole branch, so the dedicated databases on it use
 // the same password: update their connection strings too.
@@ -59,6 +60,7 @@ for (const name of Object.keys(process.env).filter((n) => n.startsWith(dedicated
   const dedicated = new URL(process.env[name] as string);
   dedicated.password = password;
   setEnvLine(name, dedicated.toString());
+  mirrorForWorker(name, dedicated.toString());
 }
 
 console.log(`${ROLE} can log in on the ${target.name} branch (${target.endpoint}).`);

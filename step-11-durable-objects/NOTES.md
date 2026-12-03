@@ -1,6 +1,6 @@
 # Step 11 notes: Per-user state with Durable Objects
 
-**Live MCP URL:** https://learn-mcp-step-11.mujtabamcp.workers.dev/mcp _(after deploy)_
+**Live MCP URL:** https://learn-mcp-step-11.mujtabamcp.workers.dev/mcp (deployed 3 December 2026; 32 live checks passed: see "Tested live")
 
 Steps 7 to 10 still apply (tenant context, search, widgets, skills); see [TENANCY.md](TENANCY.md), which now lists the Durable Object.
 
@@ -42,6 +42,15 @@ Steps 7 to 10 still apply (tenant context, search, widgets, skills); see [TENANC
 
 The tool-list test now expects the four draft tools.
 
+## No Hyperdrive from this step (a change from the bootcamp's stack)
+
+Deploying step 11 hit Cloudflare's limit: **this account's free plan allows 10 Hyperdrive configs**, and steps 6 to 10 use 9 of them (one shared plus one enterprise config for each of steps 7 to 10). Rather than pay for Workers Paid, or delete the configs of steps still being graded, from step 11 the Worker connects to Neon **directly**:
+
+- The router ([src/tenant/router.ts](src/tenant/router.ts)) maps each database name to a **Worker secret** holding `stockroom_app`'s connection string: `APP_DATABASE_URL` (shared) and `APP_DATABASE_URL_ENTERPRISE_1` (the dedicated database). The names `HYPERDRIVE` and `HYPERDRIVE_ENTERPRISE_1` stay as identifiers, because the `tenants` directory stores them.
+- In production those strings point at **Neon's pooled endpoint** (`ep-…-pooler`), which keeps warm connections to Postgres as Hyperdrive did. It pools per transaction, which suits `forTenant`: the company is set with `set_config(…, true)` inside each transaction, never per session.
+- **What's lost:** Hyperdrive's edge connection setup, so each request pays a little more for TLS to Neon. **What isn't lost:** least privilege (still `stockroom_app`, no `BYPASSRLS`), forced RLS, one company per transaction, and no query cache that could mix companies (there's no cache at all now).
+- **Locally nothing changes.** `yarn dev` reads the two names from `.env`, which `yarn db:app-role` and `yarn db:create-dedicated` now fill in, and `yarn test` sets them in [vitest.config.ts](vitest.config.ts).
+
 ## Branches
 
 **Production:** the Neon branch `step-11` (`br-bitter-rain-bd90mpvr`, endpoint `ep-cold-poetry-bdsle24s`), made from `step-10` on 3 December 2026 through the Neon API. **Development** (`yarn dev`, `yarn test`) uses the shared dev branch, as in steps 5 to 10. Step 11 adds no Neon migration: Durable Object storage lives with each object, not in Postgres.
@@ -57,13 +66,13 @@ yarn typecheck
 yarn test
 yarn dev
 
-# production (as in step 10, for the step-11 branch):
+# production (for the step-11 branch; no Hyperdrive):
 yarn db:migrate:all:production && yarn db:app-role:production
-npx wrangler hyperdrive create learn-mcp-step-11 --caching-disabled --connection-string "<APP_DATABASE_URL_PRODUCTION>"
-npx wrangler hyperdrive create learn-mcp-step-11-enterprise-1 --caching-disabled --connection-string "<APP_DATABASE_URL_PRODUCTION_HYPERDRIVE_ENTERPRISE_1>"
-#   put both IDs in wrangler.jsonc
+yarn db:create-dedicated --binding HYPERDRIVE_ENTERPRISE_1 --production
 yarn db:migrate:remote
-yarn deploy --secrets-file <a JSON file with BETTER_AUTH_SECRET>   # the DO migration runs with the deploy
+# secrets: BETTER_AUTH_SECRET, plus APP_DATABASE_URL and APP_DATABASE_URL_ENTERPRISE_1
+# (the two APP_DATABASE_URL_PRODUCTION* strings from .env, with "-pooler" after the endpoint ID)
+yarn deploy --secrets-file <a JSON file with those three>   # the DO migration runs with the deploy
 yarn db:seed:production --email you@example.com
 ```
 
@@ -79,3 +88,10 @@ Sign in as Demo A (`stockroom-demo-a@example.com`, password in the repo's `.env.
 **In the Cloudflare dashboard:** **Workers & Pages → learn-mcp-step-11 → Durable Objects** (or **Storage & databases → Durable Objects**) shows the `UserState` namespace and its objects. Each object's name is the hashed ID of `org:<orgId>:user:<userId>`.
 
 Screenshots: `claude.png` and `chatgpt.png`, showing a draft built over several messages and submitted, plus the rate-limit error.
+
+## Tested live (3 December 2026)
+
+After deploying, two demo accounts (Karachi Wholesale and Lahore Retail; sign-ins in the repo's git-ignored `.env.test-accounts`) connected through the real OAuth flow, were seeded, and the live server passed **32 of 32 checks**:
+- **Setup:** 401 without a token; the tools list; every read-only tool.
+- **Earlier steps still work:** policy search per company, product search, widgets, skills and playbooks.
+- **Step 11:** a draft built over three calls (rice 5, tea 10, Lahore Mart), then submitted as order `SO-20261203-1F4A6Z`, which is found in Neon. B's draft is separate, and B can't see A's order. The rate limit refused exactly the 21st write in a minute, while reads still worked and another user was unaffected.

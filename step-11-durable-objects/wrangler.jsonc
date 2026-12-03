@@ -23,28 +23,14 @@
       "migrations_dir": "migrations"
     }
   ],
-  // Business databases, through Hyperdrive. The Worker connects as
-  // stockroom_app (least privilege, no BYPASSRLS), and query caching is OFF
-  // for every config (--caching-disabled): a cache keyed on SQL text can't see
-  // which company a transaction set. The tenant router (src/tenant/router.ts)
-  // picks one per request:
-  //   HYPERDRIVE                the shared database (Neon step-11 branch):
-  //                             every shared-tier company, isolated by RLS
-  //   HYPERDRIVE_ENTERPRISE_1   a dedicated Neon database for one enterprise
-  //                             company (same migrations, RLS on there too)
-  // Locally, yarn dev and yarn test connect straight to Neon instead:
-  // CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_<BINDING> in .env.
-  "hyperdrive": [
-    {
-      "binding": "HYPERDRIVE",
-      // Replaced by the real ID when the Hyperdrive config is created (see NOTES.md).
-      "id": "00000000000000000000000000000000"
-    },
-    {
-      "binding": "HYPERDRIVE_ENTERPRISE_1",
-      "id": "00000000000000000000000000000001"
-    }
-  ],
+  // Business databases: no Hyperdrive from step 11 (the account's free plan
+  // allows 10 configs, all used by steps 6 to 10; see NOTES.md). The Worker
+  // connects to Neon directly as stockroom_app (least privilege, no
+  // BYPASSRLS), through Neon's connection pooler. The strings are SECRETS,
+  // never in this file; the tenant router (src/tenant/router.ts) picks one:
+  //   APP_DATABASE_URL                the shared database (Neon step-11 branch)
+  //   APP_DATABASE_URL_ENTERPRISE_1   the dedicated database stockroom_enterprise_1
+  // Locally, yarn dev reads both from .env, and yarn test from vitest.config.ts.
   // Small, read-mostly caches keyed by company (org:<orgId>:...): each
   // company's tier and settings. Workers KV can be up to a minute stale, which
   // is fine for these; settings are deleted from it when they change.

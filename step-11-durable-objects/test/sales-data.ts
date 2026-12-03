@@ -36,7 +36,7 @@ export const asCompany = <T>(
 
 /** Work as stockroom_app with NO company set: what a query outside forTenant gets. */
 export const asAppWithoutCompany = <T>(work: (query: Query) => Promise<T>) =>
-  withTransaction(env.HYPERDRIVE.connectionString, work);
+  withTransaction(env.APP_DATABASE_URL, work);
 
 /** Gives a test company the demo sales, in the shared database or its own dedicated one. */
 export async function seedCompany(orgId: string, database: DatabaseBinding = SHARED_DATABASE): Promise<void> {
