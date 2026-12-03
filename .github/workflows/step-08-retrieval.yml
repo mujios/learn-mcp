@@ -1,0 +1,53 @@
+# Step 08: the retrieval question set, on every change to the step.
+#
+# Runs evals/retrieval.json with the deterministic TEST embedder (no network,
+# no Workers AI cost, no secrets) against a throwaway Postgres with pgvector,
+# migrated from scratch with the step's own migrations. It fails the build if
+# found-in-top-three or correct abstentions drop below evals/baseline.json.
+# The real model (bge-m3) is measured by hand with `yarn eval:retrieval`.
+name: step-08 retrieval
+
+on:
+  push:
+    paths: ["step-08-semantic-search-pgvector/**", ".github/workflows/step-08-retrieval.yml"]
+  pull_request:
+    paths: ["step-08-semantic-search-pgvector/**", ".github/workflows/step-08-retrieval.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  retrieval:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: step-08-semantic-search-pgvector
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_USER: owner
+          POSTGRES_PASSWORD: ci-only-owner-password
+          POSTGRES_DB: stockroom
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U owner -d stockroom"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      # A throwaway database that exists only for this job: not secrets.
+      DATABASE_URL: postgresql://owner:ci-only-owner-password@localhost:5432/stockroom
+      CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE: postgresql://stockroom_app:ci-only-app-password@localhost:5432/stockroom
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 25
+          cache: yarn
+          cache-dependency-path: step-08-semantic-search-pgvector/yarn.lock
+      - run: yarn install --frozen-lockfile
+      - name: Migrate (001 to the latest)
+        run: yarn db:migrate
+      - name: Let stockroom_app log in (the eval searches as it, under row-level security)
+        run: psql "$DATABASE_URL" -c "ALTER ROLE stockroom_app WITH LOGIN PASSWORD 'ci-only-app-password'"
+      - name: Retrieval question set (test embedder)
+        run: yarn eval:retrieval:ci

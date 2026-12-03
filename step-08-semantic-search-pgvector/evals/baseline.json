@@ -1,0 +1,12 @@
+{
+  "test-hashed-words-v1": {
+    "threshold": 0.2,
+    "found_top3": 4,
+    "abstained_correctly": 2
+  },
+  "@cf/baai/bge-m3": {
+    "threshold": 0.52,
+    "found_top3": 9,
+    "abstained_correctly": 2
+  }
+}

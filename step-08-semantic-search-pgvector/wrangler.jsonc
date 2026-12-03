@@ -1,0 +1,76 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "learn-mcp-step-08",
+  "main": "src/index.ts",
+  // The day this step was created. Node.js compatibility is on by default
+  // for dates from 2026-08-04, so no nodejs_compat flag is needed.
+  "compatibility_date": "2026-12-03",
+  "observability": {
+    "enabled": true
+  },
+  // Auth data only (users, sessions, companies, OAuth clients), owned by
+  // Better Auth. Its own database, so this step never disturbs step 07 while it
+  // is graded. Created with: npx wrangler d1 create learn-mcp-step-08-auth
+  // A D1 database ID is not a secret: it only works with your account.
+  "d1_databases": [
+    {
+      "binding": "AUTH_DB",
+      "database_name": "learn-mcp-step-08-auth",
+      "database_id": "fe68ab17-c9df-4907-92ba-81168e28e67e",
+      "migrations_dir": "migrations"
+    }
+  ],
+  // Business databases, through Hyperdrive. The Worker connects as
+  // stockroom_app (least privilege, no BYPASSRLS), and query caching is OFF
+  // for every config (--caching-disabled): a cache keyed on SQL text can't see
+  // which company a transaction set. The tenant router (src/tenant/router.ts)
+  // picks one per request:
+  //   HYPERDRIVE                the shared database (Neon step-08 branch):
+  //                             every shared-tier company, isolated by RLS
+  //   HYPERDRIVE_ENTERPRISE_1   a dedicated Neon database for one enterprise
+  //                             company (same migrations, RLS on there too)
+  // Locally, yarn dev and yarn test connect straight to Neon instead:
+  // CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_<BINDING> in .env.
+  "hyperdrive": [
+    {
+      "binding": "HYPERDRIVE",
+      // Replaced by the real ID when the Hyperdrive config is created (see NOTES.md).
+      "id": "00000000000000000000000000000000"
+    },
+    {
+      "binding": "HYPERDRIVE_ENTERPRISE_1",
+      "id": "00000000000000000000000000000001"
+    }
+  ],
+  // Small, read-mostly caches keyed by company (org:<orgId>:...): each
+  // company's tier and settings. Workers KV can be up to a minute stale, which
+  // is fine for these; settings are deleted from it when they change.
+  // Created with: npx wrangler kv namespace create CACHE
+  "kv_namespaces": [
+    {
+      "binding": "CACHE",
+      "id": "050dbe0a11b947d283076fa6022cdd7d"
+    }
+  ],
+  // Workers AI, for embeddings (@cf/baai/bge-m3, 1,024 dimensions). AI models
+  // always run on Cloudflare, even under `yarn dev`, and the tests use the
+  // deterministic test embedder instead (EMBEDDER below), so they need no network.
+  "ai": {
+    "binding": "AI",
+    "remote": true
+  },
+  // The public origin. Not a secret; .env overrides it for `yarn dev`.
+  // Secrets, never in this file: npx wrangler secret put BETTER_AUTH_SECRET
+  "vars": {
+    "BETTER_AUTH_URL": "https://learn-mcp-step-08.mujtabamcp.workers.dev",
+    // "on": an SSO provider must prove (DNS TXT) it owns its email domain before
+    // anyone can sign in through it. Set "off" only to try SSO with a test
+    // identity provider whose domain you don't control.
+    "SSO_DOMAIN_VERIFICATION": "on",
+    // Limit sign-in and sign-up attempts. The tests turn it off (vitest.config.ts).
+    "AUTH_RATE_LIMIT": "on",
+    // Which embedder turns text into vectors: "workers-ai" (bge-m3, the real
+    // model) or "test" (a deterministic stand-in for unit tests and CI).
+    "EMBEDDER": "workers-ai"
+  }
+}
