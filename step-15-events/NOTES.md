@@ -1,6 +1,6 @@
 # Step 15 notes: Events
 
-**Live MCP URL:** https://learn-mcp-step-15.mujtabamcp.workers.dev/mcp _(after deploy)_
+**Live MCP URL:** https://learn-mcp-step-15.mujtabamcp.workers.dev/mcp
 
 **Project defence (milestone 4):** _(video link to add)_
 
@@ -83,6 +83,17 @@ The descriptors and `list_recent_events` tell the model what to do next. **Recei
   - **a subscriber removed from the company gets a signed `terminated` envelope**, and no event.
 
 The data matrix now covers `events` and `event_subscribers` (19 company tables), and the tool-list test expects `list_recent_events`.
+
+## Live checks (4 December 2026)
+
+Deployed to `learn-mcp-step-15` (queues `learn-mcp-step-15-events`, `-order-imports` and `-order-imports-dlq`; migration 014 applied to the production branch and the enterprise database). The live smoke test signed in as demo accounts A and B through OAuth and passed **61/61**: every earlier step's checks, plus 10 for events:
+
+- `events/list` lists `order.created` and `sales.threshold_reached`, each with poll and webhook;
+- `events/poll` with `cursor: null` returns no events and a fresh cursor (`e1.0`);
+- a draft submitted by A arrives **once**, through the live queue, as `order.created` (`SO-20261203-2N595H`, 1263 PKR) with exactly the five payload fields, and the next poll is empty;
+- `list_recent_events` shows it to A; **B never sees it**, polling from `e1.0` or through the tool;
+- `events/stream` is `Unsupported` (`-32026`), an unknown event is `NotFound` (`-32023`);
+- a webhook to plain http is refused (`-32602`), and an https endpoint that doesn't echo the challenge is refused with `CallbackEndpointError` (`-32027`, `http_4xx`).
 
 ## Branches
 
