@@ -2,7 +2,7 @@ import { cimd } from "@better-auth/cimd";
 import { mcp } from "@better-auth/mcp";
 import { sso } from "@better-auth/sso";
 import type { BetterAuthOptions } from "better-auth";
-import { APIError } from "better-auth/api";
+import { APIError, createAuthMiddleware } from "better-auth/api";
 import { jwt, organization } from "better-auth/plugins";
 
 /** The two roles a person can hold in a company (a tenant). */
@@ -21,6 +21,8 @@ export type AuthDeps = {
   secret: string;
   /** Lists the companies a user belongs to (oldest first), straight from the member table. */
   listCompanyIds: (userId: string) => Promise<string[]>;
+  /** Has a company registered an SSO provider for this email domain? */
+  ssoProviderExistsForDomain: (domain: string) => Promise<boolean>;
   /** Fetches MCP clients' Client ID Metadata Documents. */
   fetchClientMetadata: (input: string | URL | Request, init?: RequestInit) => Promise<Response>;
   /** Require an SSO provider to prove it owns its email domain (DNS TXT) before use. */
@@ -49,6 +51,28 @@ export function buildAuthOptions(deps: AuthDeps) {
     // Email and password sign-in. No email is sent in this step, so addresses
     // are not verified; SSO (below) is how a company vouches for its staff.
     emailAndPassword: { enabled: true, minPasswordLength: 10 },
+
+    // Never attach an SSO sign-in to a password account whose email was never
+    // proven, or someone who signed up first as ceo@acme.com would own the
+    // real CEO's SSO login. This is Better Auth's default; we pin it here so
+    // an upgrade can't quietly change it.
+    account: { accountLinking: { requireLocalEmailVerified: true } },
+
+    // Once a company has SSO for its email domain, its staff sign up through
+    // SSO, not with a password. That stops a squatter from taking an address
+    // first and blocking the real employee's SSO sign-in.
+    hooks: {
+      before: createAuthMiddleware(async (ctx) => {
+        if (ctx.path !== "/sign-up/email") return;
+        const email: unknown = ctx.body?.email;
+        const domain = typeof email === "string" ? email.split("@").pop()?.trim() : undefined;
+        if (domain && (await deps.ssoProviderExistsForDomain(domain))) {
+          throw new APIError("FORBIDDEN", {
+            message: "Your company signs in with SSO. Use 'Sign in with your company (SSO)'.",
+          });
+        }
+      }),
+    },
 
     // The Worker makes its own pages, so the OAuth pages live on this origin.
     trustedOrigins: [deps.baseURL],

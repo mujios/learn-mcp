@@ -151,6 +151,19 @@ describe("roles: admin-only tools and changes that apply on the next call", () =
     expect((await register(admin, "admin-provider")).status).toBe(200);
   });
 
+  it("refuses password sign-up for an email domain that has SSO, so no one can squat an address", async () => {
+    const signUp = (email: string) =>
+      exports.default.fetch(`${BASE}/api/auth/sign-up/email`, {
+        method: "POST",
+        headers: { "content-type": "application/json", origin: BASE },
+        body: JSON.stringify({ name: "Squatter", email, password: "correct-horse-battery" }),
+      });
+
+    // admin-provider.example.com got an SSO provider in the test above.
+    expect((await signUp("ceo@admin-provider.example.com")).status).toBe(403);
+    expect((await signUp("someone@no-sso.example.com")).status).toBe(200);
+  });
+
   it("refuses every request from someone removed from the company", async () => {
     const removed = await connectUser("Fay Leaving");
     await companyAdmin.addMember(admin.orgId, removed.userId, "member");

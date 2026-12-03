@@ -62,6 +62,7 @@ A `clientId` that is an `https://` URL means the client used a Client ID Metadat
 | CORS | `*` only on discovery, `/mcp`, token, register and JWKS. None of these use cookies. The cookie-based endpoints (sign-in, consent) get no CORS headers and are protected by Better Auth's origin check (`trustedOrigins` = our origin only). |
 | Pages | Strict CSP (`script-src 'self'`, no inline scripts, `frame-ancestors 'none'` against clickjacking), `no-referrer` so OAuth query parameters don't leak, and dynamic text set only with `textContent`. `?next=` is resolved like the browser resolves it and accepted only if it stays on our origin. A plain "starts with `/`" check let `/\evil.com` through, because browsers read `\` as `/`. |
 | SSO provider registration | The server enforces it: the SSO plugin checks that the caller is an admin or owner of that company, and the page's check is only for convenience. A test shows that a member gets 403 and an admin gets 200. |
+| Squatting an email address | Email addresses aren't verified, so someone could sign up as `ceo@acme.com` first. That doesn't give them the real CEO's SSO login: Better Auth never links an SSO sign-in to a password account whose email was never proven (`requireLocalEmailVerified`, pinned in the config). Password sign-up is also refused for any domain that has an SSO provider, so a squatter can't take the address and block the real person. A test checks this. |
 | Brute force | Better Auth rate-limits sign-in and sign-up per IP (`AUTH_RATE_LIMIT=on`). The limits are per Worker instance until a Durable Object holds them (step 11). |
 | Known gaps, for later steps | Email addresses aren't verified (no email sending yet), so SSO is how a company vouches for its staff. A token stays valid until it expires (1 hour), but membership is re-checked on every call. |
 
@@ -96,7 +97,7 @@ yarn install
 cp .dev.vars.example .dev.vars     # then put a random BETTER_AUTH_SECRET in it
 yarn db:migrate:local              # create the auth tables in the local D1
 yarn typecheck
-yarn test                          # 29 tests, real OAuth flow inside workerd
+yarn test                          # 30 tests, real OAuth flow inside workerd
 yarn dev                           # http://localhost:8787 (open /sign-in)
 
 # production, once:
@@ -106,7 +107,7 @@ npx wrangler secret put BETTER_AUTH_SECRET     # a new random value
 yarn deploy
 ```
 
-The tests (`yarn test`, 29 of 29 passing) connect real users through the whole OAuth flow (register, authorize with PKCE, sign up, choose a company, consent, token) and then show that:
+The tests (`yarn test`, 30 of 30 passing) connect real users through the whole OAuth flow (register, authorize with PKCE, sign up, choose a company, consent, token) and then show that:
 
 - `/mcp` without a token returns **401** with the right discovery URL, and the metadata documents are correct.
 - Garbage tokens and tokens with edited claims are refused, and real tokens have `aud` = `/mcp` and the chosen `org_id`.
@@ -118,6 +119,6 @@ The tests (`yarn test`, 29 of 29 passing) connect real users through the whole O
 
 ## Connecting from each client
 
-- **claude.ai or Claude Desktop:** Settings → Connectors → **Add custom connector** → paste the URL above → **Connect**. Your browser opens `/sign-in`. **Create an account**, click **Allow**, then ask "Who am I connected as?" and "Save a note: call Ali at Karachi Foods on Friday".
-- **ChatGPT** (Settings → Apps & Connectors → Advanced → developer mode, then create a connector): use the same URL with OAuth authentication and sign in the same way.
+- **claude.ai or Claude Desktop:** Settings â†’ Connectors â†’ **Add custom connector** â†’ paste the URL above â†’ **Connect**. Your browser opens `/sign-in`. **Create an account**, click **Allow**, then ask "Who am I connected as?" and "Save a note: call Ali at Karachi Foods on Friday".
+- **ChatGPT** (Settings â†’ Apps & Connectors â†’ Advanced â†’ developer mode, then create a connector): use the same URL with OAuth authentication and sign in the same way.
 - Screenshots: `claude.png` and `chatgpt.png` in this folder, showing the sign-in and your own notes.

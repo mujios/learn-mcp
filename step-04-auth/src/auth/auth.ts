@@ -1,7 +1,7 @@
 import { betterAuth } from "better-auth";
 import { env } from "cloudflare:workers";
 import { fetchClientMetadataOnWorkers } from "./cimd-fetch";
-import { listCompanyIds } from "./membership";
+import { listCompanyIds, ssoProviderExistsForDomain } from "./membership";
 import { buildAuthOptions } from "./options";
 
 function createAuth() {
@@ -11,6 +11,7 @@ function createAuth() {
       baseURL: env.BETTER_AUTH_URL,
       secret: env.BETTER_AUTH_SECRET,
       listCompanyIds: (userId) => listCompanyIds(env.AUTH_DB, userId),
+      ssoProviderExistsForDomain: (domain) => ssoProviderExistsForDomain(env.AUTH_DB, domain),
       fetchClientMetadata: fetchClientMetadataOnWorkers,
       // wrangler types sees only today's value ("on"); the variable can change.
       ssoDomainVerification: String(env.SSO_DOMAIN_VERIFICATION) !== "off",

@@ -67,3 +67,18 @@ export async function listCompanyMembers(
 function toRole(value: string): Role {
   return (ROLES as readonly string[]).includes(value) ? (value as Role) : "member";
 }
+
+/**
+ * Has any company registered an SSO provider for this email domain? A
+ * provider's `domain` may list several domains, separated by commas.
+ */
+export async function ssoProviderExistsForDomain(db: D1Database, domain: string): Promise<boolean> {
+  const row = await db
+    .prepare(
+      "SELECT 1 AS found FROM \"ssoProvider\" " +
+        "WHERE ',' || lower(replace(\"domain\", ' ', '')) || ',' LIKE '%,' || ? || ',%' LIMIT 1",
+    )
+    .bind(domain.toLowerCase())
+    .first<{ found: number }>();
+  return row !== null;
+}
