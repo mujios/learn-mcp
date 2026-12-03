@@ -1,0 +1,36 @@
+# Step 09: the MCP Apps widgets build, stay self-contained and small, and type-check.
+# No database and no secrets: the server's tests need Neon and run locally.
+name: step-09 widgets
+
+on:
+  push:
+    paths: ["step-09-generative-ui-mcp-apps/**", ".github/workflows/step-09-widgets.yml"]
+  pull_request:
+    paths: ["step-09-generative-ui-mcp-apps/**", ".github/workflows/step-09-widgets.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  widgets:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: step-09-generative-ui-mcp-apps
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 25
+          cache: yarn
+          cache-dependency-path: step-09-generative-ui-mcp-apps/yarn.lock
+      - run: yarn install --frozen-lockfile
+      # Fails if a widget grows past the size ceiling in scripts/build-widgets.ts.
+      - run: yarn build:widgets
+      - name: No widget loads anything from outside its own file
+        run: |
+          if grep -lE '<script[^>]+src=|rel="stylesheet"' dist/widgets/*/index.html; then
+            echo "A widget references an external file; the host's CSP would block it." && exit 1
+          fi
+      - name: Type-check the widgets and the Worker
+        run: npx tsc -p widgets && npx tsc && npx tsc -p scripts

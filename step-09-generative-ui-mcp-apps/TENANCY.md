@@ -1,0 +1,107 @@
+# TENANCY.md: how Stockroom keeps its customers' data apart
+
+**Status:** decided, step 07. **Applies to:** every tool, resource, cache key, log line and background job from here on.
+
+Stockroom sells one sales assistant to many distributors and retailers. Each customer company is a **tenant**. One server serves them all, so the most important property of the system is that no company can ever see or change another's data. This record compares the three ways to isolate tenants, says which we chose and why, lists every place the server touches company data, and records the proof.
+
+## The three isolation models
+
+| | **Pool**: shared tables + row-level security | **Bridge**: a schema per tenant | **Silo**: a database (or Neon project) per tenant |
+| --- | --- | --- | --- |
+| **How it works** | One set of tables; every row carries `org_id`; Postgres policies filter each transaction to one company | One database; each company gets its own schema (`tenant_42.orders`); the connection sets `search_path` | Each company gets its own database, or its own Neon project |
+| **Isolation** | Logical. Strong if *every* table has a forced policy and the company is set for every transaction; one missing policy is a leak. We test this exhaustively (the data matrix) | Logical. A query with the wrong `search_path`, or a fully qualified name, crosses tenants; schemas don't stop a role from reading another schema unless grants are per schema | Physical. A connection to A's database can't name B's rows at all. The strongest; the easiest to explain to an auditor |
+| **Cost** | Lowest: one database, one Hyperdrive config, one compute that scales to zero | Low, but every schema adds catalog bloat; Postgres slows with tens of thousands of schemas | Highest per tenant: a database each, a Hyperdrive config each; a Neon project each costs a compute each |
+| **Migrations** | Run once | Run once *per schema*; a failure halfway leaves tenants on different versions | Run once *per database*; needs a runner that walks every database (`yarn db:migrate:all`) and stops if one is missed |
+| **Noisy neighbours** | One heavy company slows the shared compute for everyone; handled with per-company limits (step 20) | Same as pool: one compute | None between tenants: each has its own compute (with a Neon project per tenant) or at least its own database |
+| **Backups and restore** | One backup; restoring *one* company means extracting its rows | Per-schema dump/restore is possible | Per-tenant point-in-time restore and branching come for free with Neon; "delete everything about company X" is dropping one database |
+| **Compliance** | Hard to promise "your data is never in the same database as anyone else's" | Same as pool | Easy: data residency (a Neon project in the customer's region), separate encryption, separate retention, customer-managed deletion |
+| **Onboarding a tenant** | Free: a new `org_id` | `CREATE SCHEMA` + migrations | Create database + migrations + a Hyperdrive config + a deploy (binding) |
+
+(The Neon multi-tenancy guide makes the same split: a database per tenant is natural on Neon because databases and branches are cheap, but the shared-table pattern is the cheapest way to serve many small tenants.)
+
+## Decision
+
+**Shared tables with row-level security (pool) for most companies, and a dedicated Neon database (silo) for an "enterprise" tier.** No bridge.
+
+- **Why pool by default.** Stockroom's customers are small distributors: many of them, each with modest data. A shared database costs one compute for all of them, migrations run once, and a new company needs no setup at all (no row in `tenants` means shared). The risk, one missing filter, is covered three times: every query says `WHERE org_id = $1`; forced RLS policies filter again in Postgres itself; and the data matrix (step 6) proves each layer on its own.
+- **Why a silo tier.** Some customers (a large distributor, a regulated one) will ask for their data in a database of its own, their own backups, deletion on demand, or a region. That is a sales conversation we want to be able to say yes to without forking the code. The enterprise tier gets its own Neon database behind its own Hyperdrive config.
+- **Why not bridge.** It has the migration fan-out of the silo with the shared-compute risks of the pool, and Postgres catalog bloat on top. It buys nothing the other two don't.
+- **One code path for both.** The **tenant router** (`src/tenant/router.ts`) is the only code that knows the tier. Tools receive a `TenantDatabase` and call `run()`; the same migrations run on every database; and the dedicated database still has the same forced RLS policies, so even there every query says which company it is for. A bug in tool code behaves the same on both tiers, and is caught by the same tests.
+- **In this build** the dedicated database is a second database (`stockroom_enterprise_1`) on the same Neon branch. In production, for a customer who needs physical separation of compute or a region, the same binding would point at a separate Neon project. Nothing in the code changes.
+
+## The tenant context, once per request
+
+`src/tenant/resolve.ts` builds a `TenantContext` once per MCP request, after the token's signature, issuer, audience and expiry are verified:
+
+| Field | Source | Why there |
+| --- | --- | --- |
+| `orgId` | The token's `org_id` claim | Chosen by the user when they connected (the "Choose a company" page). A token speaks for one company for its whole life; there is no switch-company tool |
+| `userId` | The token's `sub` | |
+| `role` | The `member` table in D1, **read on every request** | So a demotion applies on the next call, not when the token expires |
+| (membership) | The same lookup: no row means **403** | So a removed member is refused on the next call. Lesson 18.14's gap (a removed person's token works until it expires) is closed |
+| `tier`, `database` | The `tenants` directory in the shared database, cached in KV under `org:<orgId>:placement` for 60 s | Where the company's data lives. Unknown binding or failed lookup: **503**, never a fall-back to the shared database |
+| `requestId` | `crypto.randomUUID()` | For logs, and for the envelope background work carries |
+
+Membership decides **which** company's data a call may touch; the role decides **what** it may do there. No tool, resource or prompt takes a company or user ID as input; arguments named `org_id` are simply not in any schema and are ignored.
+
+Helpers in `src/tenant/context.ts`, for every later step:
+
+- `tenantKey(ctx, ...parts)`: `org:<orgId>:<part>:…` for KV, caches and log fields. Each part must match `[A-Za-z0-9_.-]{1,64}`, so a value can't contain `:` and climb into another company's keys.
+- `tenantObjectName(ctx)`: `org:<orgId>:user:<userId>`, the name of a per-user Durable Object (step 11); `companyObjectName(ctx)`: `org:<orgId>` for company-wide state.
+- `TenantEnvelope` `{ orgId, userId, requestId }`, made by `envelopeFor(ctx)` and checked by `isTenantEnvelope`, for queue messages (12), Workflow params (13), tasks (14) and events (15). The handler re-checks membership before acting.
+
+## Every place the server touches company data
+
+| Where | What | How it gets the tenant |
+| --- | --- | --- |
+| Tools: `describe_schema`, `answer_business_question`, `compare_designs`, `list_orders`, `get_order`, `get_sales_summary`, `create_order` | Neon (shared or dedicated) | `ctx` → router → `forTenant` (company set per transaction, RLS) + `WHERE org_id = $1` in the SQL |
+| Tools: `search_sales_policy`, `find_products`, `list_policy_documents`, `add_policy_document` (step 8) | Neon `policy_documents`, `policy_passages`, `products` embeddings (forced RLS, `vector(1024)`) | Router → `forTenant` + `WHERE p.org_id = $1`; the question is embedded **before** the transaction, and only passages embedded by the same model are compared. `add_policy_document` is admin-only and replaces a document in one transaction |
+| Widgets (step 9): `ui://stockroom/orders-table-v1.html`, `sales-chart-v1.html`, `order-form-v1.html` | Nothing: the HTML is identical for every company and holds no data | Data reaches a widget only as a tool result for the caller. Every call a widget makes (`list_orders`, `get_order`, `get_sales_summary`, `create_order`) goes back through the host as an ordinary `tools/call` with the user's token, so the server resolves the company again. The widget never sees a token, a company ID or our URL |
+| Tool: `open_order_form` (step 9) | Neon `customers`, `products` | Router → `forTenant` + `WHERE org_id = $1`; a customer email or product the model passes is kept only if it is the company's own |
+| Workers AI (`AI` binding, bge-m3) | The question's text, or an admin's document | Sends text only, never a company ID; nothing is stored there. Results come back to the same request |
+| Resource `order://{order_ref}` (list and read) | Neon | Same router; "not found" is identical for missing and foreign orders |
+| Tools: `get_company_settings`, `update_company_settings` | Neon `company_settings` (RLS) + KV cache | Router for the row; KV key `tenantKey(ctx, "settings")`; the update deletes the key |
+| Tools: `get_current_user`, `list_my_companies`, `list_company_members`, `invite_member`, `remove_member` | D1 (Better Auth's `member`, `organization`, `invitation`) | `ctx.orgId` / `ctx.userId` in every query; admin tools check `ctx.role` |
+| The tenant directory | Neon `tenants` in the shared database (RLS: a company reads only its own row) | Looked up through the router as that company |
+| The router's cache | KV `org:<orgId>:placement` | `tenantKey` |
+| Logs | `console.error` / `warn` JSON | Tool name and error message only; no rows, no SQL values |
+| Prompts | None any more (the step 3 notes prompt went with the notes in step 5) | n/a |
+| Pages (`/sign-in`, `/select-company`, `/consent`, `/settings/sso`, `/accept-invite`) | Better Auth's session | Better Auth checks membership (for example, `set-active` to a company you're not in is refused) |
+
+## Per-company single sign-on (optional part)
+
+Built in step 4 and unchanged: an admin registers the company's OIDC provider on `/settings/sso` with `organizationId` set to their company, and Better Auth's SSO plugin provisions staff who sign in through it into **that** organization as `member`. What step 7 adds is that this is now one of several ways a person lands in a company (invitation, SSO, an admin adding them); all of them end in a `member` row, and that row is what the tenant context reads on every request. Someone in two companies (say through SSO in one and an invitation to another) picks one on the "Choose a company" page each time they connect; each connection, and each token, speaks for that one company only. Domain verification stays on, so an unverified provider can't capture another company's email domain.
+
+## Test results: the cross-tenant suite (`tests/tenancy/`)
+
+Company **A** is on the shared tier, company **B** on the enterprise tier in its own database (`stockroom_enterprise_1`); B also has an order (`MARKER-B-1`) only it has. Run with `yarn test` (or `yarn vitest run tests/tenancy`).
+
+| Attempt (as A, against B unless noted) | Result |
+| --- | --- |
+| Tier resolution: A is `shared`, B is `enterprise` | ✅ passes |
+| B's rows are in B's database only (241 orders there, 0 in the shared one), and none of A's are there | ✅ passes |
+| `get_order` with B's order reference | ✅ refused: "not found", **word-for-word the same** as a reference that doesn't exist |
+| Same reference (`SO-1001`) in both companies | ✅ each company gets its own order |
+| `resources/read order://MARKER-B-1` | ✅ refused, nothing of the order in the error; B reads it fine |
+| KV: B changes its settings to USD | ✅ A still reads PKR; B's cached copy is under `org:<B>:settings` |
+| A query with its `WHERE` clause removed, through the router (shared and dedicated) | ✅ RLS still returns only the caller's rows |
+| `org_id` / `orgId` smuggled into tool arguments | ✅ ignored |
+| Switching to a company A isn't in (`set-active`, then reconnecting) | ✅ refused; no token for B is issued |
+| A token edited to say `org_id = B` | ✅ 401 (signature fails) |
+| A removed member of the **dedicated** company, same token | ✅ 403 on the next call |
+| A demoted admin calling `update_company_settings`, same token | ✅ "Forbidden (403)" |
+| A member calling every admin tool | ✅ "Forbidden (403)" for each; reading still works |
+| An admin removing themselves | ✅ refused |
+| An invitation accepted by someone signed in with a different email | ✅ refused; the invited email can accept, and becomes a `member` |
+| Accepting or viewing an invitation with only its ID (members can see IDs), with a wrong token, or after signing up as the invited address without the link | ✅ 403: the link carries a secret token (only its SHA-256 hash is stored, in D1) and every invitation endpoint requires it; listing invitations is refused too |
+| `tenantKey`, `tenantObjectName`, `TenantEnvelope`, `isTenantContext` with hostile values | ✅ refused (unit tests) |
+| **Step 8, search by meaning** (`tests/tenancy/search-isolation.test.ts`): C (shared, same table as A) and B (dedicated) each hold the nearest possible passage for A's question | ✅ C and B get their own passage first; A **abstains**, and neither marker appears in A's response |
+| A product only C has, searched by A by meaning and by its exact stock code | ✅ never returned |
+| A `SELECT` on `policy_passages` with no `WHERE`, as A under RLS | ✅ only A's rows |
+| A inserting a `policy_documents` row for C | ✅ refused (`WITH CHECK`) |
+| A replacing its own `pricing` document while C has one with the same ID | ✅ C's is untouched |
+| **Step 9, widgets** (`test/widgets.test.ts`): the order-form widget's HTML for A and for B | ✅ byte-for-byte the same, with none of B's data in it |
+| A's `open_order_form` prefilled with B's customer email | ✅ not chosen ("isn't a customer"), and B's customer name appears nowhere in the result |
+| The `create_order` call the form makes, with A's token and B's customer | ✅ "No customer with the email…", nothing saved |
+
+**25 of 25 pass**, and the whole step's suite (sign-in, sales, orders, the step 6 data matrix and this one) is **138 of 138**.
