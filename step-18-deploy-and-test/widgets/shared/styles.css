@@ -1,0 +1,71 @@
+/*
+ * One small stylesheet for every widget. Colours, fonts and radii come from
+ * the host's CSS variables (useHostStyles applies them), so the widget looks
+ * like part of Claude or ChatGPT. Each has a fallback for hosts that send
+ * none, and light-dark() picks the right fallback from the host's theme
+ * (ext-apps sets color-scheme on <html>).
+ */
+:root {
+  --bg: var(--color-background-primary, light-dark(#ffffff, #1f1f1e));
+  --bg-soft: var(--color-background-secondary, light-dark(#f5f5f4, #2a2a28));
+  --text: var(--color-text-primary, light-dark(#1c1c1a, #f0efea));
+  --text-soft: var(--color-text-secondary, light-dark(#5c5c58, #b5b4ad));
+  --border: var(--color-border-primary, light-dark(#e2e1dc, #3d3d3a));
+  --accent: var(--color-text-info, light-dark(#1d5fbf, #7fb0ff));
+  --accent-bg: var(--color-background-info, light-dark(#e8f0fc, #1d2a3d));
+  --danger: var(--color-text-danger, light-dark(#b3261e, #ff8a80));
+  --danger-bg: var(--color-background-danger, light-dark(#fdecea, #3b1f1d));
+  --success: var(--color-text-success, light-dark(#1e7a3c, #7ad49a));
+  --success-bg: var(--color-background-success, light-dark(#e7f5ec, #1b3225));
+  --radius: var(--border-radius-md, 8px);
+  --font: var(--font-sans, system-ui, -apple-system, "Segoe UI", sans-serif);
+  color-scheme: light dark;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  padding: 12px;
+  background: transparent;
+  color: var(--text);
+  font: 14px/1.45 var(--font);
+}
+
+h1 { font-size: 15px; margin: 0 0 8px; font-weight: var(--font-weight-semibold, 600); }
+.sub { color: var(--text-soft); font-size: 12px; }
+.row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.spread { justify-content: space-between; }
+.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.notice { padding: 10px 12px; border-radius: var(--radius); background: var(--bg-soft); margin: 8px 0; }
+.notice.error { background: var(--danger-bg); color: var(--danger); }
+.notice.success { background: var(--success-bg); color: var(--success); }
+
+button, select, input {
+  font: inherit;
+  color: inherit;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--bg);
+  padding: 6px 10px;
+}
+button { cursor: pointer; }
+button:hover:not(:disabled) { background: var(--bg-soft); }
+button:disabled { opacity: 0.55; cursor: default; }
+button.primary { background: var(--accent); color: var(--bg); border-color: var(--accent); }
+button.primary:hover:not(:disabled) { filter: brightness(1.08); background: var(--accent); }
+button[aria-pressed="true"] { background: var(--accent-bg); border-color: var(--accent); color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: 7px 8px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+th { font-size: 12px; color: var(--text-soft); font-weight: var(--font-weight-medium, 500); }
+tbody tr.clickable { cursor: pointer; }
+tbody tr.clickable:hover { background: var(--bg-soft); }
+.detail td { background: var(--bg-soft); }
+
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap;
+}

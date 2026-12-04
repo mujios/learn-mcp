@@ -1,0 +1,186 @@
+# Step 18: test, release to staging, gate, then release to production.
+#
+#   every push or PR touching the step   -> test (type-check, every test, the cross-tenant suite)
+#   push to main                         -> deploy STAGING
+#                                        -> gate: live isolation check + evals against staging
+#   your approval (GitHub environment)   -> deploy PRODUCTION as a canary: 10% of traffic,
+#                                           checks pinned to the new version, then 100%;
+#                                           if the checks fail, all traffic goes back to the old version
+#
+# One-time setup (RELEASE.md, "Setting up the pipeline"):
+#   Secrets:   CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID
+#              (optional, for the eval gate) ANTHROPIC_API_KEY, STAGING_EVAL_EMAIL, STAGING_EVAL_PASSWORD
+#   Variables: STAGING_URL, PRODUCTION_URL (each Worker's https://… origin)
+#   Environment "production" with you as a required reviewer: that is the manual approval.
+# Without the Cloudflare secrets, only the test job runs.
+#
+# Neon migrations are NOT run here: they're a reviewed release step done before the code
+# that needs them (RELEASE.md), so GitHub never holds a database owner password. CI applies
+# only the sign-in database (D1) migrations, which go through the Cloudflare API token.
+name: step-18 release
+
+on:
+  push:
+    paths: ["step-18-deploy-and-test/**", ".github/workflows/step-18-release.yml"]
+  pull_request:
+    paths: ["step-18-deploy-and-test/**", ".github/workflows/step-18-release.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One release at a time; a newer push waits rather than racing an older one.
+concurrency:
+  group: step-18-release-${{ github.ref }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    working-directory: step-18-deploy-and-test
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_USER: admin
+          POSTGRES_PASSWORD: ci-only-admin-password
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U admin"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgresql://admin:ci-only-admin-password@localhost:5432/postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 25
+          cache: yarn
+          cache-dependency-path: step-18-deploy-and-test/yarn.lock
+      - run: yarn install --frozen-lockfile
+      - name: Type-check (Worker, scripts, widgets)
+        run: yarn typecheck
+      - name: Test databases (Neon-like roles, every migration)
+        run: yarn db:setup:test
+      - name: Tests in the Workers runtime
+        run: yarn test
+      - name: The cross-tenant suite on its own, so a leak is named in the log
+        run: npx vitest run tests/tenancy
+
+  # Which release jobs can run, from which secrets exist (job-level `if` can't read secrets).
+  preflight:
+    runs-on: ubuntu-latest
+    outputs:
+      deploy: ${{ steps.check.outputs.deploy }}
+      evals: ${{ steps.check.outputs.evals }}
+    steps:
+      - id: check
+        working-directory: .
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          ANTHROPIC: ${{ secrets.ANTHROPIC_API_KEY }}
+          EVAL_EMAIL: ${{ secrets.STAGING_EVAL_EMAIL }}
+        run: |
+          echo "deploy=$([ -n "$CF_TOKEN" ] && [ -n "$CF_ACCOUNT" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          echo "evals=$([ -n "$ANTHROPIC" ] && [ -n "$EVAL_EMAIL" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
+  deploy-staging:
+    needs: [test, preflight]
+    if: needs.preflight.outputs.deploy == 'true' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    environment:
+      name: staging
+      url: ${{ vars.STAGING_URL }}
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 25
+          cache: yarn
+          cache-dependency-path: step-18-deploy-and-test/yarn.lock
+      - run: yarn install --frozen-lockfile
+      - name: Sign-in database migrations (staging D1)
+        run: yarn db:migrate:remote:staging
+      - name: Deploy staging (secrets already set on the Worker stay as they are)
+        run: yarn deploy:staging
+
+  staging-gate:
+    needs: [deploy-staging, preflight]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 25
+          cache: yarn
+          cache-dependency-path: step-18-deploy-and-test/yarn.lock
+      - run: yarn install --frozen-lockfile
+      - name: Live tenant isolation on staging (blocks the release)
+        run: yarn check:live "${{ vars.STAGING_URL }}"
+      - name: Tool-selection evals on staging (blocks the release below 90%)
+        if: needs.preflight.outputs.evals == 'true'
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          EVAL_SERVER_URL: ${{ vars.STAGING_URL }}
+          EVAL_EMAIL: ${{ secrets.STAGING_EVAL_EMAIL }}
+          EVAL_PASSWORD: ${{ secrets.STAGING_EVAL_PASSWORD }}
+        run: yarn evals
+      - name: Keep the eval results with the run
+        if: always() && needs.preflight.outputs.evals == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: staging-eval-results
+          path: step-18-deploy-and-test/evals/results/
+          if-no-files-found: ignore
+
+  deploy-production:
+    needs: staging-gate
+    runs-on: ubuntu-latest
+    # The "production" environment has you as a required reviewer: the run waits here for your approval.
+    environment:
+      name: production
+      url: ${{ vars.PRODUCTION_URL }}
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      WORKER: learn-mcp-step-18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 25
+          cache: yarn
+          cache-dependency-path: step-18-deploy-and-test/yarn.lock
+      - run: yarn install --frozen-lockfile
+      - name: Sign-in database migrations (production D1, additive only)
+        run: yarn db:migrate:remote
+      - name: Upload the new version (not yet serving traffic)
+        id: upload
+        run: |
+          yarn -s build:widgets
+          CURRENT=$(npx wrangler deployments status --json | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const d=JSON.parse(s);const v=[...(d.versions??[])].sort((a,b)=>b.percentage-a.percentage)[0];console.log(v?.version_id??"")})')
+          OUT=$(npx wrangler versions upload --tag "${GITHUB_SHA::12}" --message "release ${GITHUB_SHA::12}")
+          echo "$OUT"
+          NEW=$(echo "$OUT" | grep -oE 'Worker Version ID: [0-9a-f-]+' | awk '{print $4}')
+          [ -n "$NEW" ] && [ -n "$CURRENT" ] || { echo "couldn't read the version IDs"; exit 1; }
+          echo "current=$CURRENT" >> "$GITHUB_OUTPUT"
+          echo "new=$NEW" >> "$GITHUB_OUTPUT"
+      - name: Canary - 10% of traffic to the new version
+        run: npx wrangler versions deploy "${{ steps.upload.outputs.new }}@10" "${{ steps.upload.outputs.current }}@90" --message "canary ${GITHUB_SHA::12}" -y
+      - name: Live checks pinned to the new version
+        env:
+          WORKERS_VERSION_OVERRIDE: ${{ env.WORKER }}="${{ steps.upload.outputs.new }}"
+        run: yarn check:live "${{ vars.PRODUCTION_URL }}"
+      - name: Promote - 100% of traffic to the new version
+        run: npx wrangler versions deploy "${{ steps.upload.outputs.new }}@100" --message "release ${GITHUB_SHA::12}" -y
+      - name: Roll back if anything above failed
+        if: failure() && steps.upload.outputs.current != ''
+        run: npx wrangler versions deploy "${{ steps.upload.outputs.current }}@100" --message "automatic rollback of ${GITHUB_SHA::12}" -y
