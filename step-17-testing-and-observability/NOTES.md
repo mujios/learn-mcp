@@ -1,6 +1,6 @@
 # Step 17 notes: Testing, evals and observability
 
-**Live MCP URL:** https://learn-mcp-step-17.mujtabamcp.workers.dev/mcp _(after deploy)_
+**Live MCP URL:** https://learn-mcp-step-17.mujtabamcp.workers.dev/mcp
 
 Step 17 adds no new tools; it adds the ways of knowing the server works:
 - tests that run in CI on every push, against a database set up like Neon;
@@ -52,6 +52,10 @@ docker run -d --name stockroom-test -e POSTGRES_USER=admin -e POSTGRES_PASSWORD=
 TEST_DATABASE_URL=postgresql://admin:local-only-admin-password@localhost:55432/postgres yarn db:setup:test
 yarn test
 ```
+
+## Live checks: 74/74 passing (4 Dec 2026)
+
+The smoke script connects two demo companies to the deployed server through the real OAuth flow and re-runs every live check from steps 4 to 16 against step 17. These include sign-in, isolation, drafts and the rate limit, imports, reports, tasks, events, typed confirmations, the injected note and the audit log: **74/74**. Neon: production branch `step-17` (migrations up to date). Queues: `learn-mcp-step-17-*`.
 
 ## Evals
 
