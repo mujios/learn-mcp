@@ -37,7 +37,7 @@ import { registerSalesTools } from "./tools/sales";
 import { registerSearchTools } from "./tools/search";
 
 // The release version: package.json, this and CHANGELOG.md move together (RELEASE.md).
-const SERVER_INFO = { name: "stockroom-sales", version: "18.0.0" } as const;
+const SERVER_INFO = { name: "stockroom-sales", version: "18.0.1" } as const;
 
 const SERVER_INSTRUCTIONS =
   "Stockroom's sales assistant for the signed-in user's company. In hosts that display " +

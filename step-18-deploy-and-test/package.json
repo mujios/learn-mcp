@@ -1,6 +1,6 @@
 {
   "name": "learn-mcp-step-18",
-  "version": "18.0.0",
+  "version": "18.0.1",
   "private": true,
   "type": "module",
   "description": "Step 18: the Stockroom sales MCP server with staging and production environments, CI/CD, releases and rollback",

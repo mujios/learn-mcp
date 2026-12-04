@@ -1,6 +1,6 @@
 # Step 18 notes: Deploying and testing on claude.ai, Claude Desktop and ChatGPT
 
-**Live MCP URL (production):** https://learn-mcp-step-18.mujtabamcp.workers.dev/mcp _(after the production deploy)_
+**Live MCP URL (production):** https://learn-mcp-step-18.mujtabamcp.workers.dev/mcp
 **Staging:** https://learn-mcp-step-18-staging.mujtabamcp.workers.dev/mcp
 
 **Project defence (milestone 5):** _(add the video link here)_
@@ -54,11 +54,27 @@ The details are in [RELEASE.md](RELEASE.md) (environments, pipeline setup, relea
   - A's playbook saved and read back, and B never sees it;
   - A's audit log has A's change, and B's has none of A's calls;
   - A's report: B gets the same answer as for a made-up ID, as a tool and as a task.
+- **Production live checks:** **74/74**, and the isolation gate **10/10**.
 - **Step 12 after its secret change:** 32/32.
 
 ## Practice rollback
 
-_(after the production deploy: release, roll back with `yarn rollback`, check, roll forward. The record goes here)_
+Done on production on 4 Dec 2026, with the same commands the pipeline runs. 18.0.1 changes only the version number, so the practice risked nothing.
+
+| # | Time (UTC) | What | Command | Result |
+| --- | --- | --- | --- | --- |
+| 1 | 14:04 | Release 18.0.0 | `yarn deploy` (secrets uploaded with it) | Version `8dcde4f2` at 100%. Live checks 74/74, isolation gate 10/10 |
+| 2 | 14:16 | Upload 18.0.1, serving nothing yet | `wrangler versions upload --tag practice-18-0-1` | Version `a8d0fb91` |
+| 3 | 14:16 | **Canary** | `wrangler versions deploy a8d0fb91@10 8dcde4f2@90 -y` | 10% of traffic on 18.0.1 |
+| 4 | 14:17 | Checks **pinned to the canary** | `WORKERS_VERSION_OVERRIDE=learn-mcp-step-18="a8d0fb91…" yarn check:live …` | 10/10 |
+| 5 | 14:18 | Promote | `wrangler versions deploy a8d0fb91@100 -y` | 18.0.1 at 100% |
+| 6 | 14:18 | **Rollback**, as if 18.0.1 had a problem | `wrangler rollback 8dcde4f2 --message "practice rollback: 18.0.1 -> 18.0.0" -y` (`yarn rollback`) | **11 seconds**. 18.0.0 at 100%, `/mcp` answers 401 as it should |
+| 7 | 14:19 | Check after rollback | `yarn check:live …` | 10/10 |
+| 8 | 14:20 | Roll forward (18.0.1 was fine, and the repo is at 18.0.1) | `wrangler versions deploy a8d0fb91@100 -y` | 18.0.1 at 100% |
+
+What this showed:
+- **Rollback is code only.** It is instant because it switches which uploaded version serves traffic. The data, secrets, queues and Durable Objects stayed as they were, and the checks passed on both versions. This is why RELEASE.md insists on additive migrations.
+- **`yarn deployments` is the record.** It lists every switch with its message, which is the history to look at in an incident.
 
 ## Cross-client test plan
 

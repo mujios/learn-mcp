@@ -2,6 +2,10 @@
 
 Stockroom sales server. Versions follow `MAJOR.MINOR.PATCH`; see RELEASE.md.
 
+## 18.0.1 (step 18, practice release)
+
+- No behaviour change: the version only. Released as a canary to practise the release and a rollback (NOTES.md, "Practice rollback").
+
 ## 18.0.0 (step 18)
 
 - Staging and production environments, each with its own sign-in database, Neon branch, cache, queues, Workflow, rate limit and secrets.
