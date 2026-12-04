@@ -1,6 +1,6 @@
 # Step 19 notes: Generative UI, an intent-driven sales dashboard
 
-**Live MCP URL:** https://learn-mcp-step-19.mujtabamcp.workers.dev/mcp _(after deploy)_
+**Live MCP URL:** https://learn-mcp-step-19.mujtabamcp.workers.dev/mcp
 
 A manager asks "how did we do last quarter?" or "show me the sales forecast", and gets the right screen. There's no menu: the model chooses the panels and the period from the question, the server fills them with the company's live data, and one dashboard widget draws them, in Claude and in ChatGPT. Hosts without widgets get the same numbers as text.
 
@@ -84,6 +84,19 @@ New in `test/dashboard.test.ts` (16 tests):
 - **The eval set:** 20 prompts, each naming only real panels and periods.
 
 Updated: the tool list (36 tools) and the widget list (five widgets, each self-contained under 600 KB; the dashboard is 456 KB).
+
+## Live checks: 81/81, isolation 10/10 (4 Dec 2026)
+
+Deployed as `learn-mcp-step-19`. The smoke script signs in two demo companies through OAuth and re-runs every live check from steps 4 to 16 (74). It adds 7 for the dashboard:
+- `show_dashboard` is listed as read-only, with its widget;
+- the widget is served as one self-contained file (456 KB);
+- "how did we do last quarter" returns KPIs, trend and top products in that order (Q3 2026);
+- the forecast projects 2026-12, 2027-01 and 2027-02;
+- A's draft comes from the Durable Object;
+- **B's dashboard never shows A's draft or imports**;
+- a backwards period is refused with a fix.
+
+`yarn check:live` (step 18's isolation gate) also passes 10/10 on step 19.
 
 ## Evals: 20 prompts
 
