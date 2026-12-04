@@ -1,0 +1,16 @@
+/**
+ * Secrets the Worker reads. `wrangler types` only sees secrets that are in a
+ * local .env, so they are declared here too, and the types don't depend on
+ * whether you have a .env yet. Set them with `npx wrangler secret put <NAME>`.
+ */
+declare namespace Cloudflare {
+  interface Env {
+    BETTER_AUTH_SECRET: string;
+    /** HMAC key (32+ random bytes) that seals confirmations of destructive tools (step 16). */
+    CONFIRMATION_KEY: string;
+    /** stockroom_app on the shared database, through Neon's pooler (step 11: no Hyperdrive). */
+    APP_DATABASE_URL: string;
+    /** stockroom_app on the dedicated database stockroom_enterprise_1. */
+    APP_DATABASE_URL_ENTERPRISE_1: string;
+  }
+}

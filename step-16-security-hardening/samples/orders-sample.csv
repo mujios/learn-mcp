@@ -1,0 +1,11 @@
+order_ref,order_date,customer_email,product,quantity
+HIST-1001,2025-03-02,orders@lahoremart.pk,Basmati Rice 5kg,4
+HIST-1001,2025-03-02,orders@lahoremart.pk,Green Tea 100g,10
+HIST-1002,2025-03-05,buying@karachifoods.pk,Cooking Oil 3L,6
+HIST-1003,2025-03-09,hello@capitalgrocers.pk,"Chocolate Biscuits 12pk",3
+HIST-1003,2025-03-09,hello@capitalgrocers.pk,Salted Crisps 150g,12
+HIST-1004,2025-02-30,buying@karachifoods.pk,Cooking Oil 3L,2
+HIST-1005,2025-03-11,someone@unknown-shop.pk,Toothpaste 150g,5
+HIST-1006,2025-03-12,orders@lahoremart.pk,Unicorn Food,1
+HIST-1007,2025-03-14,faisal@faisalstore.pk,UHT Milk 1L x12,0
+HIST-1008,2025-03-15,team@gulbergpantry.pk,Plain Yogurt 1kg,8
