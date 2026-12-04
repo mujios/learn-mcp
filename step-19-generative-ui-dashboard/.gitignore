@@ -1,0 +1,2 @@
+# Written by yarn db:setup:test: throwaway local database strings.
+test-database.env
