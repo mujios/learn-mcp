@@ -1,6 +1,6 @@
 # Step 16 notes: Security hardening
 
-**Live MCP URL:** https://learn-mcp-step-16.mujtabamcp.workers.dev/mcp _(after deploy)_
+**Live MCP URL:** https://learn-mcp-step-16.mujtabamcp.workers.dev/mcp
 
 The threat model, every risk with its fix and the test that proves it, and how to rotate each secret are in **[SECURITY.md](SECURITY.md)**. [TENANCY.md](TENANCY.md) lists every place the server touches company data, including step 16's additions. As in steps 14 and 15:
 - the Worker connects to Neon without Hyperdrive;
@@ -40,6 +40,18 @@ Updated existing tests:
 - the data matrix has 20 company tables, and the app role may now `DELETE FROM orders` but still not delete customers, nor update or delete audit rows;
 - `clear_draft` with no draft answers "nothing to throw away";
 - the test client plays a user who agrees to confirmations, except in the confirmation tests.
+
+## Live checks: 74/74 passing (4 Dec 2026)
+
+A smoke script connects two demo companies (Karachi Wholesale as A, Lahore Retail as B) to the deployed server through the real OAuth flow, asking for the new scopes, and re-runs the checks from steps 4 to 15 plus these for step 16:
+- the 401 challenge names `stockroom:read`, `stockroom:write` and `stockroom:admin`;
+- an order note with an injection attack is shown as one «quoted» line labelled as data, never instructions;
+- `delete_order` with elicitation answers `input_required` with a form and deletes nothing yet;
+- **B replaying A's `requestState` gets `-32602`**, typing the wrong word changes nothing, typing the order number deletes it, and replaying the used confirmation is refused;
+- without elicitation, the first call returns a `confirmation_token`; **B can't use A's token** ("issued to another user or company"); A's second call deletes;
+- A's audit log shows `confirmation_requested`, `refused` and `ok`, and B's audit log has none of A's calls.
+
+Fixed while deploying: `src/db/postgres.ts` imported `../security/redact` without the `.ts` extension, which the seed and embed scripts (plain Node) need. The Worker bundle was unaffected.
 
 ## Run, test and deploy (with yarn)
 

@@ -1,5 +1,5 @@
 import { Client } from "pg";
-import { logLine } from "../security/redact";
+import { logLine } from "../security/redact.ts";
 
 /** Runs one parameterized statement and returns its rows. */
 export type Query = <Row extends Record<string, unknown> = Record<string, unknown>>(
