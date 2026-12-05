@@ -6,7 +6,7 @@
   "main": "src/index.ts",
   // The day this step was created. Node.js compatibility is on by default
   // for dates from 2026-08-04, so no nodejs_compat flag is needed.
-  "compatibility_date": "2026-12-03",
+  "compatibility_date": "2026-12-05",
   // Skill files (src/skills/**/*.md) are bundled as text, like the widgets'
   // .html files (a Wrangler default). fallthrough keeps the default rules.
   "rules": [{ "type": "Text", "globs": ["**/*.md"], "fallthrough": true }],
