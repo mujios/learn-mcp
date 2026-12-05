@@ -1,0 +1,26 @@
+{
+  "about": "The fixed question set for search_sales_policy and find_products. Each policy question names the passage that must come back in the top three (document and line in db/policies/<company>/), or \"abstain\" when the policies don't answer it. Questions are in a customer's or salesperson's own words, not the policy's. yarn eval:retrieval runs them; CI fails if found-in-top-three or correct abstentions drop below evals/baseline.json.",
+  "policy_questions": [
+    { "company": "wholesale", "question": "Can I give a 15% discount to a brand-new customer?", "expect": { "document": "discounts", "line": 3 } },
+    { "company": "wholesale", "question": "A shop opened a bottle of oil and found it was leaking. Can they send it back?", "expect": { "document": "returns", "line": 4 } },
+    { "company": "wholesale", "question": "Can a shop that has bought from us a few times pay a month after delivery?", "expect": { "document": "credit-terms", "line": 4 } },
+    { "company": "wholesale", "question": "Do business buyers ordering on account have to give us a PO?", "expect": { "document": "credit-terms", "line": 7 } },
+    { "company": "wholesale", "question": "Can I take something off the price of cheese and yogurt?", "expect": { "document": "discounts", "line": 7 } },
+    { "company": "wholesale", "question": "How many days of annual leave do warehouse staff get?", "expect": "abstain" },
+
+    { "company": "retail", "question": "Can I give a 15% discount to a brand-new customer?", "expect": { "document": "discounts", "line": 3 } },
+    { "company": "retail", "question": "A customer wants to bring back yogurt they bought yesterday. Is that OK?", "expect": { "document": "returns", "line": 5 } },
+    { "company": "retail", "question": "Can someone pay us with a cheque?", "expect": { "document": "credit-terms", "line": 5 } },
+    { "company": "retail", "question": "Someone paid by card and wants their refund in cash. Can we do that?", "expect": { "document": "returns", "line": 6 } },
+    { "company": "retail", "question": "Can a loyalty card holder also get the clearance markdown on the same order?", "expect": { "document": "discounts", "line": 5 } },
+    { "company": "retail", "question": "What time does the store open on Sundays?", "expect": "abstain" }
+  ],
+  "product_questions": [
+    { "company": "wholesale", "question": "Do we stock BEV-GRT-100?", "expect": ["BEV-GRT-100"], "kind": "code" },
+    { "company": "wholesale", "question": "price of PNT-LEN-1", "expect": ["PNT-LEN-1"], "kind": "code" },
+    { "company": "retail", "question": "Is DRY-CHD-400 in the catalog?", "expect": ["DRY-CHD-400"], "kind": "code" },
+    { "company": "wholesale", "question": "something that has to be kept cold in the fridge", "expect": ["DRY-YOG-1", "DRY-CHD-400"], "kind": "meaning" },
+    { "company": "retail", "question": "milk that keeps without a fridge", "expect": ["DRY-MLK-12"], "kind": "meaning" },
+    { "company": "retail", "question": "flour for making chapati", "expect": ["PNT-ATA-10"], "kind": "meaning" }
+  ]
+}

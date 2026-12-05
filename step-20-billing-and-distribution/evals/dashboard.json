@@ -1,0 +1,25 @@
+{
+  "about": "Step 19 eval set: 20 requests a manager or owner would make of an intent-driven dashboard. For each: the tool (show_dashboard, or the single-view tool that is just as right), the panels that must be among those chosen (argsMatch includes: any order, extra panels allowed) and the period where the question implies one. The widget comes from the server's tools/list. Run with `yarn evals --set dashboard`.",
+  "prompts": [
+    { "id": "dash-01", "who": "owner", "prompt": "How did we do last quarter?", "tool": "show_dashboard", "args": { "panels": ["kpis"], "period": "last_quarter" }, "argsMatch": "includes" },
+    { "id": "dash-02", "who": "owner", "prompt": "Show me last quarter's sales forecast.", "tool": "show_dashboard", "args": { "panels": ["forecast"] }, "argsMatch": "includes" },
+    { "id": "dash-03", "who": "sales manager", "prompt": "What will sales look like over the next three months?", "tool": "show_dashboard", "args": { "panels": ["forecast"] }, "argsMatch": "includes" },
+    { "id": "dash-04", "who": "owner", "prompt": "Give me a quick overview of this month so far.", "tool": "show_dashboard", "args": { "panels": ["kpis"], "period": "this_month" }, "argsMatch": "includes" },
+    { "id": "dash-05", "who": "sales manager", "prompt": "Are we up or down on last month?", "tool": "show_dashboard", "args": { "panels": ["kpis"], "period": "last_month" }, "argsMatch": "includes" },
+    { "id": "dash-06", "who": "owner", "prompt": "How has this year gone, month by month, and what sold best?", "tool": "show_dashboard", "args": { "panels": ["revenue_trend", "top_products"], "period": "this_year" }, "argsMatch": "includes" },
+    { "id": "dash-07", "who": "sales manager", "prompt": "Which customers should I call this week? Some have gone quiet.", "tool": "show_dashboard", "args": { "panels": ["lapsed_customers"] }, "argsMatch": "includes", "also": ["answer_business_question"] },
+    { "id": "dash-08", "who": "sales manager", "prompt": "What isn't selling, and what is?", "tool": "show_dashboard", "args": { "panels": ["slow_movers", "top_products"] }, "argsMatch": "includes" },
+    { "id": "dash-09", "who": "owner", "prompt": "Where do our sales come from: which cities and which categories?", "tool": "show_dashboard", "args": { "panels": ["revenue_by_city", "revenue_by_category"] }, "argsMatch": "includes" },
+    { "id": "dash-10", "who": "owner", "prompt": "What's happening in the business right now? Orders, my draft, imports, reports, everything.", "tool": "show_dashboard", "args": { "panels": ["recent_orders", "my_draft"] }, "argsMatch": "includes" },
+    { "id": "dash-11", "who": "staff", "prompt": "Show me my draft order and how my CSV imports went, on one screen.", "tool": "show_dashboard", "args": { "panels": ["my_draft", "my_imports"] }, "argsMatch": "includes" },
+    { "id": "dash-12", "who": "owner", "prompt": "Where are the year-end reports up to, and how is revenue trending?", "tool": "show_dashboard", "args": { "panels": ["reports", "revenue_trend"] }, "argsMatch": "includes" },
+    { "id": "dash-13", "who": "owner", "prompt": "Build me a dashboard of our best customers and biggest orders last year.", "tool": "show_dashboard", "args": { "panels": ["top_customers", "largest_orders"], "period": "last_year" }, "argsMatch": "includes" },
+    { "id": "dash-14", "who": "sales manager", "prompt": "Prepare a one-screen summary for tomorrow's sales meeting covering the last 90 days.", "tool": "show_dashboard", "args": { "panels": ["kpis"], "period": "last_90_days" }, "argsMatch": "includes" },
+    { "id": "dash-15", "who": "owner", "prompt": "How did March 2026 compare with the month before?", "tool": "show_dashboard", "args": { "panels": ["kpis"], "from": "2026-03-01", "to": "2026-03-31" }, "argsMatch": "includes" },
+    { "id": "dash-16", "who": "owner", "prompt": "Do the monthly sales review for last month.", "tool": "show_dashboard", "args": { "panels": ["kpis"] }, "argsMatch": "includes", "also": ["get_sales_summary"] },
+    { "id": "dash-17", "who": "staff", "prompt": "Show me the latest orders.", "tool": "list_orders", "also": ["show_dashboard"] },
+    { "id": "dash-18", "who": "sales manager", "prompt": "Chart our sales by product.", "tool": "get_sales_summary", "args": { "by": "product" }, "also": ["show_dashboard"] },
+    { "id": "dash-19", "who": "owner", "prompt": "Is our average order getting bigger or smaller this year?", "tool": "show_dashboard", "args": { "panels": ["kpis"] }, "argsMatch": "includes", "also": ["answer_business_question"] },
+    { "id": "dash-20", "who": "owner", "prompt": "Show me everything about how sales are going, then forecast the next quarter.", "tool": "show_dashboard", "args": { "panels": ["kpis", "forecast"] }, "argsMatch": "includes" }
+  ]
+}
