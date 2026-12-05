@@ -122,3 +122,9 @@ The tests (`yarn test`, 30 of 30 passing) connect real users through the whole O
 - **claude.ai or Claude Desktop:** Settings â†’ Connectors â†’ **Add custom connector** â†’ paste the URL above â†’ **Connect**. Your browser opens `/sign-in`. **Create an account**, click **Allow**, then ask "Who am I connected as?" and "Save a note: call Ali at Karachi Foods on Friday".
 - **ChatGPT** (Settings â†’ Apps & Connectors â†’ Advanced â†’ developer mode, then create a connector): use the same URL with OAuth authentication and sign in the same way.
 - Screenshots: `claude.png` and `chatgpt.png` in this folder, showing the sign-in and your own notes.
+
+## Resources this step shares, and why (free-plan limits)
+
+- **KV:** the notes namespace is shared with step 2, not a new `learn-mcp-step-NN-notes` namespace as the bootcamp asks. Each step's notes are under keys that start with the user, so a note written in one step shows in the other. That is acceptable for practice data, but a client deployment gets its own namespace. KV has no free-plan limit that forces this, so it can be fixed.
+
+The options for each limit are in [docs/costs-and-cleanup.md](../docs/costs-and-cleanup.md).

@@ -109,3 +109,11 @@ The queues `learn-mcp-step-13-order-imports` and `…-dlq` were created, migrati
 - **Earlier steps:** all still pass: imports through the queue, drafts, the rate limit (refused exactly at write 21), skills, widgets and search.
 
 **Update (4 December 2026):** step 14 onward share this step's sign-in database (the free plan's 10-database limit). Workers sharing it must share `BETTER_AUTH_SECRET`, so this Worker's secret was replaced by the shared one (in the repo's git-ignored `.env.shared-auth`), and the old token-signing key was deleted so a new one was made. Connected clients had to reconnect once. See step 14's NOTES.md.
+
+## Resources this step shares, and why (free-plan limits)
+
+- **No Hyperdrive.** The account's free plan allows 10 Hyperdrive configs, and steps 6 to 10 use 9 of them. So from step 11 the Worker connects to Neon's pooled endpoint, with the connection strings as Worker secrets (`APP_DATABASE_URL`, `APP_DATABASE_URL_ENTERPRISE_1`) for the least-privileged `stockroom_app` role, in place of a Hyperdrive binding. Row-level security, `forTenant` and the tenant router are unchanged; what is lost is Hyperdrive's connection pooling at the edge, so each transaction opens a fresh connection (slower, not less safe).
+- **KV (`CACHE`).** One namespace is shared by steps 11 to 20, not a new one per step. Keys start with the company (`org:<orgId>:settings`, `:placement`, `:plan`), and with the shared sign-in database (from step 14) a company has the same ID in each step. So a cached entry written by one step can be read by another until it expires (60 seconds for placement, a few minutes for settings). No other company's data can appear, but one step's settings can briefly show in another. This isn't forced by a free-plan limit, so it can be fixed with a namespace per step.
+- **What the step owns:** its Worker, its Neon branch, its Durable Object classes, its queues and Workflow, and its rate-limit namespace.
+
+The options for each limit are in [docs/costs-and-cleanup.md](../docs/costs-and-cleanup.md).

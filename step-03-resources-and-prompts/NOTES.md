@@ -83,3 +83,9 @@ _To fill in after testing: whether ChatGPT listed the note resources and the pro
 
 - Claude: `claude.png` (a note attached as a resource, and the prompt being run)
 - ChatGPT or the Inspector: `chatgpt.png`
+
+## Resources this step shares, and why (free-plan limits)
+
+- **KV:** the notes namespace is shared with step 2, not a new `learn-mcp-step-NN-notes` namespace as the bootcamp asks. Each step's notes are under keys that start with the user, so a note written in one step shows in the other. That is acceptable for practice data, but a client deployment gets its own namespace. KV has no free-plan limit that forces this, so it can be fixed.
+
+The options for each limit are in [docs/costs-and-cleanup.md](../docs/costs-and-cleanup.md).

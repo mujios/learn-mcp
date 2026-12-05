@@ -114,3 +114,11 @@ The queues `learn-mcp-step-12-order-imports` and `…-dlq` were created, migrati
 - **Import:** `bulk_import_orders` with [samples/orders-sample.csv](samples/orders-sample.csv) answered at once with an import ID. The **live queue consumer** finished it within seconds: **6 rows imported, 4 failed**, with the right reasons ("2025-02-30" isn't a valid date, no customer with that email, no product named "Unicorn Food", quantity must be 1 to 10,000). The imported order has both its lines.
 - **Isolation:** company B can see neither A's import nor its imported orders.
 - **Earlier steps:** everything from steps 1 to 11 still passes (policies, widgets, skills, drafts, the rate limit).
+
+## Resources this step shares, and why (free-plan limits)
+
+- **No Hyperdrive.** The account's free plan allows 10 Hyperdrive configs, and steps 6 to 10 use 9 of them. So from step 11 the Worker connects to Neon's pooled endpoint, with the connection strings as Worker secrets (`APP_DATABASE_URL`, `APP_DATABASE_URL_ENTERPRISE_1`) for the least-privileged `stockroom_app` role, in place of a Hyperdrive binding. Row-level security, `forTenant` and the tenant router are unchanged; what is lost is Hyperdrive's connection pooling at the edge, so each transaction opens a fresh connection (slower, not less safe).
+- **KV (`CACHE`).** One namespace is shared by steps 11 to 20, not a new one per step. Keys start with the company (`org:<orgId>:settings`, `:placement`, `:plan`), and with the shared sign-in database (from step 14) a company has the same ID in each step. So a cached entry written by one step can be read by another until it expires (60 seconds for placement, a few minutes for settings). No other company's data can appear, but one step's settings can briefly show in another. This isn't forced by a free-plan limit, so it can be fixed with a namespace per step.
+- **What the step owns:** its Worker, its Neon branch, its Durable Object classes, its queues, and its rate-limit namespace.
+
+The options for each limit are in [docs/costs-and-cleanup.md](../docs/costs-and-cleanup.md).
