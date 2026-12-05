@@ -6,7 +6,11 @@ import { defineConfig } from "vitest/config";
 // step-12 branch. Each test company is deleted afterwards. They connect twice:
 //   as the owner (DATABASE_URL), to set up and check data, bypassing RLS
 //   as stockroom_app (the local Hyperdrive string), exactly as the Worker does
-if (existsSync(".env")) process.loadEnvFile(".env");
+// A throwaway local Postgres from `yarn db:setup:test` (test-database.env) if
+// there is one, so the suite runs on a fresh database with only this step's
+// migrations; otherwise .env and your Neon dev branch.
+if (existsSync("test-database.env")) process.loadEnvFile("test-database.env");
+else if (existsSync(".env")) process.loadEnvFile(".env");
 const ownerUrl = process.env.DATABASE_URL;
 const appUrl = process.env.CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE;
 // The enterprise test company's own database (yarn db:create-dedicated --binding HYPERDRIVE_ENTERPRISE_1).
@@ -29,6 +33,9 @@ export default defineConfig({
   plugins: [
     cloudflareTest(async () => ({
       wrangler: { configPath: "./wrangler.jsonc" },
+      // The tests use the deterministic test embedder, never Workers AI: no remote
+      // binding and no Cloudflare login, so the suite runs anywhere (CI, a grader).
+      remoteBindings: false,
       miniflare: {
         bindings: {
           // Test-only values, so tests never use your real secret.

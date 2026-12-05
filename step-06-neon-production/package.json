@@ -19,7 +19,8 @@
     "db:seed": "node scripts/seed-company.ts",
     "db:seed:production": "node scripts/seed-company.ts --production",
     "db:app-role": "node scripts/create-app-role.ts",
-    "db:app-role:production": "node scripts/create-app-role.ts --production"
+    "db:app-role:production": "node scripts/create-app-role.ts --production",
+    "db:setup:test": "node scripts/setup-test-database.ts"
   },
   "dependencies": {
     "@better-auth/cimd": "1.7.29",

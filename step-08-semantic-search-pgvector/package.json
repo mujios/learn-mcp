@@ -28,7 +28,8 @@
     "embed:production": "node scripts/embed.ts --production",
     "eval:retrieval": "node scripts/eval-retrieval.ts",
     "eval:retrieval:ci": "node scripts/eval-retrieval.ts --embedder test",
-    "db:explain-search": "node scripts/explain-search.ts"
+    "db:explain-search": "node scripts/explain-search.ts",
+    "db:setup:test": "node scripts/setup-test-database.ts"
   },
   "dependencies": {
     "@better-auth/cimd": "1.7.29",

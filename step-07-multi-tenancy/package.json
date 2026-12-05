@@ -23,7 +23,8 @@
     "db:migrate:all": "node scripts/migrate.ts --all",
     "db:migrate:all:production": "node scripts/migrate.ts --all --production",
     "db:create-dedicated": "node scripts/create-dedicated-database.ts",
-    "db:set-tier": "node scripts/set-tier.ts"
+    "db:set-tier": "node scripts/set-tier.ts",
+    "db:setup:test": "node scripts/setup-test-database.ts"
   },
   "dependencies": {
     "@better-auth/cimd": "1.7.29",
