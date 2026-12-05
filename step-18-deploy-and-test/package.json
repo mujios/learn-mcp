@@ -43,7 +43,8 @@
     "deployments": "wrangler deployments list",
     "deployments:staging": "wrangler deployments list --env staging",
     "rollback": "wrangler rollback",
-    "rollback:staging": "wrangler rollback --env staging"
+    "rollback:staging": "wrangler rollback --env staging",
+    "check:architecture": "bash scripts/check-architecture.sh"
   },
   "dependencies": {
     "@better-auth/cimd": "1.7.29",

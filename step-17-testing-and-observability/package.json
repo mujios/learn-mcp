@@ -31,7 +31,8 @@
     "eval:retrieval:ci": "node scripts/eval-retrieval.ts --embedder test",
     "evals": "node scripts/run-evals.ts",
     "db:explain-search": "node scripts/explain-search.ts",
-    "build:widgets": "node scripts/build-widgets.ts"
+    "build:widgets": "node scripts/build-widgets.ts",
+    "check:architecture": "bash scripts/check-architecture.sh"
   },
   "dependencies": {
     "@better-auth/cimd": "1.7.29",

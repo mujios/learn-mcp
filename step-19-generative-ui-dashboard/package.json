@@ -34,7 +34,8 @@
     "db:explain-search": "node scripts/explain-search.ts",
     "build:widgets": "node scripts/build-widgets.ts",
     "deployments": "wrangler deployments list",
-    "rollback": "wrangler rollback"
+    "rollback": "wrangler rollback",
+    "check:architecture": "bash scripts/check-architecture.sh"
   },
   "dependencies": {
     "@better-auth/cimd": "1.7.29",
