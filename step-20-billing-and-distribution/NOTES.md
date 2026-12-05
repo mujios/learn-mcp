@@ -1,6 +1,6 @@
 # Step 20 notes: Billing and distribution
 
-**Live MCP URL:** https://learn-mcp-step-20.mujtabamcp.workers.dev/mcp _(after deploy)_
+**Live MCP URL:** https://learn-mcp-step-20.mujtabamcp.workers.dev/mcp
 
 Stockroom can now charge for the server. Each company has a plan, every tool call is counted against it on the server, upgrades are paid on Stripe's own page outside the chat, and only Stripe's signed webhook changes a plan. `DISTRIBUTION.md` holds the directory submission pack.
 
@@ -65,6 +65,28 @@ Updated tests:
 - the task and invitation tests put their companies on Business, since they are about tasks and invitations, not limits.
 
 **Total: 338 passing** (run in Linux in Docker, as CI does).
+
+## Live: 89/89 checks, isolation 10/10 (5 Dec 2026)
+
+Deployed as `learn-mcp-step-20`, with migration 016 on the `step-20` branch.
+
+**Stripe (test mode):**
+- `yarn stripe:setup` created the Pro and Business products and monthly prices, wrote their IDs into `plans`, and created the webhook endpoint for the three events.
+- Its signing secret went from `.env` to the Worker without being printed.
+
+**The demo companies.** The two smoke-test companies were comped to Business with `yarn billing:set-plan` (the operator command for reviewer and demo accounts; no payment, no Stripe subscription). Their checks run many reports and imports, more than Free's 2 heavy jobs.
+
+**Checks.** The smoke script re-runs every live check from steps 4 to 19 (81), plus 8 for billing:
+- `/pricing` lists the three plans;
+- an unsigned webhook is rejected (400);
+- `get_my_plan` shows Business and this month's usage;
+- upgrading to your own plan is refused;
+- **a brand-new company starts on Free, and `upgrade_plan` creates a real Stripe test Checkout session**: a link, or a URL-mode elicitation when the client supports it;
+- **the plan doesn't change until Stripe's webhook says so.**
+
+`yarn check:live` passes 10/10. Its new companies are on Free, so the report confirmation is exercised too.
+
+**The test purchase is yours.** Pay with the card `4242 4242 4242 4242` from Claude or ChatGPT (walkthrough below); Stripe's webhook then moves the company to Pro.
 
 ## Directory submission
 

@@ -32,6 +32,7 @@
     "evals": "node scripts/run-evals.ts",
     "check:live": "node scripts/check-live-isolation.ts",
     "stripe:setup": "node scripts/stripe-setup.ts",
+    "billing:set-plan": "node scripts/set-plan.ts",
     "db:explain-search": "node scripts/explain-search.ts",
     "build:widgets": "node scripts/build-widgets.ts",
     "deployments": "wrangler deployments list",
