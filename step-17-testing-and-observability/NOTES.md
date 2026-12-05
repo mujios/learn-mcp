@@ -59,7 +59,13 @@ The smoke script connects two demo companies to the deployed server through the 
 
 ## Evals
 
-See [evals/README.md](evals/README.md). The automated results go in `evals/results/claude-api.md` after deploy (`yarn evals`). The manual pass goes in `evals/manual-pass.md`.
+See [evals/README.md](evals/README.md).
+
+**Automated results (6 December 2026):** **28 of 30** (93%, above the 90% bar). They ran through the Claude API's MCP connector (`claude-opus-5-5`), signed in read-only to the live server as demo company A. The full table is in `evals/results/claude-api.md`. The two misses are recorded as they happened, and no case was changed after the run:
+- `browse-03` ("List the orders that had basmati rice in them"): the right tool, `list_orders`, with `product: "basmati"`. The case expected the word "rice". The model's filter is arguably the more precise one, so the case is too strict.
+- `audit-01` ("Show me who has deleted orders recently"): the right tool, `list_audit_log`, but with `tool: "stockroom_delete_order"` where the log stores `delete_order`. This is a real finding. The fix is to say in the `tool` argument's description that it takes the bare tool name (for example `delete_order`).
+
+**Manual pass** (by hand, in claude.ai, Claude Desktop and ChatGPT): _(to do: `evals/manual-pass.md`)_
 
 ## Observability
 

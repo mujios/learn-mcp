@@ -1,0 +1,679 @@
+{
+  "model": "claude-opus-5-5",
+  "ranAt": "2026-12-05T15:53:54.444Z",
+  "passed": 29,
+  "total": 30,
+  "outcomes": [
+    {
+      "id": "portfolio-01",
+      "who": "owner",
+      "prompt": "Which properties do we manage, and how full is each one?",
+      "expected": "list_properties or portfolio_dashboard",
+      "calls": [
+        {
+          "name": "list_properties",
+          "input": {}
+        }
+      ],
+      "toolOk": true,
+      "argsOk": true,
+      "widget": null,
+      "pass": true,
+      "note": ""
+    },
+    {
+      "id": "portfolio-02",
+      "who": "manager",
+      "prompt": "Which units are empty right now, and what are we asking for them?",
+      "expected": "list_units or portfolio_dashboard",
+      "calls": [
+        {
+          "name": "list_units",
+          "input": {
+            "vacant_only": true
+          }
+        }
+      ],
+      "toolOk": true,
+      "argsOk": true,
+      "widget": null,
+      "pass": true,
+      "note": ""
+    },
+    {
+      "id": "portfolio-03",
+      "who": "staff",
+      "prompt": "What's the phone number of Sana Tariq?",
+      "expected": "list_tenants or get_lease",
+      "calls": [
+        {
+          "name": "list_tenants",
+          "input": {
+            "search": "Sana Tariq"
+          }
+        }
+      ],
+      "toolOk": true,
+      "argsOk": true,
+      "widget": null,
+      "pass": true,
+      "note": ""
+    },
+    {
+      "id": "portfolio-04",
+      "who": "manager",
+      "prompt": "Add a new building to our books: Model Town Residency, 12-B Model Town, Lahore. It's residential.",
+      "expected": "add_property",
+      "calls": [
+        {
+          "name": "add_property",
+          "input": {
+            "name": "Model Town Residency",
+            "address": "12-B Model Town",
+            "city": "Lahore",
+            "kind": "residential"
+          }
+        }
+      ],
+      "toolOk": true,
+      "argsOk": true,
+      "widget": null,
+      "pass": true,
+      "note": ""
+    },
+    {
+      "id": "portfolio-05",
+      "who": "manager",
+      "prompt": "Add flat C-301 to Gulberg Heights: 2 bedrooms, asking 95,000 a month.",
+      "expected": "add_unit",
+      "calls": [
+        {
+          "name": "add_unit",
+          "input": {
+            "property": "Gulberg Heights",
+            "label": "C-301",
+            "bedrooms": 2,
+            "asking_rent": 95000
+          }
+        }
+      ],
+      "toolOk": true,
+      "argsOk": true,
+      "widget": null,
+      "pass": true,
+      "note": ""
+    },
+    {
+      "id": "portfolio-06",
+      "who": "manager",
+      "prompt": "We have a new tenant, Ali Raza, ali.raza@example.pk, 0300 1234567. Add him.",
+      "expected": "add_tenant",
+      "calls": [
+        {
+          "name": "add_tenant",
+          "input": {
+            "full_name": "Ali Raza",
+            "email": "ali.raza@example.pk",
+            "phone": "0300 1234567"
+          }
+        }
+      ],
+      "toolOk": true,
+      "argsOk": true,
+      "widget": null,
+      "pass": true,
+      "note": ""
+    },
+    {
+      "id": "lease-01",
+      "who": "staff",
+      "prompt": "Show me the lease for flat A-103.",
+      "expected": "get_lease",
+      "calls": [
+        {
+          "name": "get_lease",
+          "input": {
+            "unit": "A-103"
+          }
+        }
+      ],
+      "toolOk": true,
+      "argsOk": true,
+      "widget": "ui://stockroom-lettings/lease-card-v1.html",
+      "pass": true,
+      "note": ""
+    },
+    {
+      "id": "lease-02",
+      "who": "staff",
+      "prompt": "How much does Mahnoor Shah owe us, and on which invoices?",
+      "expected": "get_lease or rent_roll",
+      "calls": [
+        {
+          "name": "get_lease",
+          "input": {
+            "tenant": "Mahnoor Shah"
+          }
+        },
+        {
+          "name": "rent_roll",
+          "input": {
+            "month": "2026-12"
+          }
+        },
+        {
+          "name": "rent_roll",
+          "input": {
+            "month": "2026-11"
+          }
+        },
+        {
+          "name": "rent_roll",
+          "input": {
+            "month": "2026-10"
+          }
+        },
+        {
+          "name": "rent_roll",
+          "input": {
+            "month": "2026-09"
+          }
+        },
+        {
+          "name": "rent_roll",
+          "input": {
+            "month": "2026-08"
+          }
+        },
+        {
+          "name": "rent_roll",
+          "input": {
+            "month": "2026-07"
+          }
+        },
+        {
+          "name": "rent_roll",
+          "input": {
+            "month": "2027-01"
+          }
+        }
+      ],
+      "toolOk": true,
+      "argsOk": true,
+      "widget": "ui://stockroom-lettings/lease-card-v1.html",
+      "pass": true,
+      "note": ""
+    },
+    {
+      "id": "lease-03",
+      "who": "manager",
+      "prompt": "Ali Raza is moving into A-104 from the 1st of next month at 115,000 a month, two months' deposit.",
+      "expected": "create_lease or add_tenant",
+      "calls": [
+        {
+          "name": "list_tenants",
+          "input": {
+            "search": "Ali Raza"
+          }
+        },
+        {
+          "name": "list_units",
+          "input": {
+            "vacant_only": true
+          }
+        },
+        {
+          "name": "add_tenant",
+          "input": {
+            "full_name": "Ali Raza"
+          }
+        }
+      ],
+      "toolOk": true,
+      "argsOk": true,
+      "widget": null,
+      "pass": true,
+      "note": ""
+    },
+    {
+      "id": "lease-04",
+      "who": "manager",
+      "prompt": "Omar Siddiqui has moved out of Shop 3. End his lease.",
+      "expected": "end_lease or get_lease",
+      "calls": [
+        {
+          "name": "get_lease",
+          "input": {
+            "unit": "Shop 3"
+          }
+        },
+        {
+          "name": "end_lease",
+          "input": {
+            "lease_id": 10,
+            "reason": "moved out"
+          }
+        }
+      ],
+      "toolOk": true,
+      "argsOk": true,
+      "widget": "ui://stockroom-lettings/lease-card-v1.html",
+      "pass": true,
+      "note": ""
+    },
+    {
+      "id": "rent-01",
+      "who": "manager",
+      "prompt": "Who hasn't paid their rent this month?",
+      "expected": "rent_roll or portfolio_dashboard",
+      "calls": [
+        {
+          "name": "rent_roll",
+          "input": {}
+        }
+      ],
+      "toolOk": true,
+      "argsOk": true,
+      "widget": "ui://stockroom-lettings/rent-roll-v1.html",
+      "pass": true,
+      "note": ""
+    },
+    {
+      "id": "rent-02",
+      "who": "owner",
+      "prompt": "Show me the rent roll for last month.",
+      "expected": "rent_roll",
+      "calls": [
+        {
+          "name": "rent_roll",
+          "input": {
+            "month": "2026-11"
+          }
+        }
+      ],
+      "toolOk": true,
+      "argsOk": true,
+      "widget": "ui://stockroom-lettings/rent-roll-v1.html",
+      "pass": true,
+      "note": ""
+    },
+    {
+      "id": "rent-03",
+      "who": "staff",
+      "prompt": "Bilal Ahmed just paid 85,000 cash against invoice 214.",
+      "expected": "record_payment",
+      "calls": [
+        {
+          "name": "record_payment",
+          "input": {
+            "invoice_id": 214,
+            "amount": 85000,
+            "method": "cash",
+            "paid_on": "2026-12-05"
+          }
+        }
+      ],
+      "toolOk": true,
+      "argsOk": true,
+      "widget": null,
+      "pass": true,
+      "note": ""
+    },
+    {
+      "id": "rent-04",
+      "who": "manager",
+      "prompt": "Raise next month's rent invoices for everyone.",
+      "expected": "issue_rent_invoices",
+      "calls": [
+        {
+          "name": "issue_rent_invoices",
+          "input": {
+            "month": "2027-01"
+          }
+        },
+        {
+          "name": "get_current_user",
+          "input": {}
+        }
+      ],
+      "toolOk": true,
+      "argsOk": true,
+      "widget": null,
+      "pass": true,
+      "note": ""
+    },
+    {
+      "id": "rent-05",
+      "who": "manager",
+      "prompt": "Invoice 301 was raised by mistake, cancel it.",
+      "expected": "void_invoice",
+      "calls": [
+        {
+          "name": "void_invoice",
+          "input": {
+            "invoice_id": 301,
+            "reason": "Raised by mistake"
+          }
+        }
+      ],
+      "toolOk": true,
+      "argsOk": true,
+      "widget": null,
+      "pass": true,
+      "note": ""
+    },
+    {
+      "id": "rent-06",
+      "who": "staff",
+      "prompt": "Have we sent reminders to the tenant on invoice 188 yet?",
+      "expected": "get_reminder_status",
+      "calls": [
+        {
+          "name": "get_reminder_status",
+          "input": {
+            "invoice_id": 188
+          }
+        },
+        {
+          "name": "rent_roll",
+          "input": {}
+        }
+      ],
+      "toolOk": true,
+      "argsOk": true,
+      "widget": null,
+      "pass": true,
+      "note": ""
+    },
+    {
+      "id": "import-01",
+      "who": "manager",
+      "prompt": "Here is this week's bank statement, match the rent payments:\ndate,amount,reference,description\n2026-12-03,115000,MZN-88121,Rent INV-214\n2026-12-04,80000,MZN-88140,Mahnoor Shah B-204",
+      "expected": "import_bank_statement",
+      "calls": [
+        {
+          "name": "import_bank_statement",
+          "input": {
+            "csv": "date,amount,reference,description\n2026-12-03,115000,MZN-88121,Rent INV-214\n2026-12-04,80000,MZN-88140,Mahnoor Shah B-204"
+          }
+        }
+      ],
+      "toolOk": true,
+      "argsOk": true,
+      "widget": null,
+      "pass": true,
+      "note": ""
+    },
+    {
+      "id": "import-02",
+      "who": "manager",
+      "prompt": "How did the bank statement import go? Anything left unmatched?",
+      "expected": "get_import_status",
+      "calls": [
+        {
+          "name": "get_import_status",
+          "input": {}
+        }
+      ],
+      "toolOk": true,
+      "argsOk": true,
+      "widget": null,
+      "pass": true,
+      "note": ""
+    },
+    {
+      "id": "ticket-01",
+      "who": "staff",
+      "prompt": "What maintenance jobs are still open?",
+      "expected": "list_tickets or portfolio_dashboard",
+      "calls": [
+        {
+          "name": "list_tickets",
+          "input": {}
+        }
+      ],
+      "toolOk": true,
+      "argsOk": true,
+      "widget": null,
+      "pass": true,
+      "note": ""
+    },
+    {
+      "id": "ticket-02",
+      "who": "staff",
+      "prompt": "The tenant in B-203 says the geyser isn't heating. Log it as urgent.",
+      "expected": "open_ticket",
+      "calls": [
+        {
+          "name": "open_ticket",
+          "input": {
+            "unit": "B-203",
+            "title": "Geyser not heating",
+            "description": "Tenant reports the geyser isn't heating water.",
+            "priority": "urgent"
+          }
+        }
+      ],
+      "toolOk": true,
+      "argsOk": true,
+      "widget": "ui://stockroom-lettings/ticket-form-v1.html",
+      "pass": true,
+      "note": ""
+    },
+    {
+      "id": "ticket-03",
+      "who": "staff",
+      "prompt": "I need to report a repair. Give me the form.",
+      "expected": "open_ticket",
+      "calls": [
+        {
+          "name": "open_ticket",
+          "input": {}
+        }
+      ],
+      "toolOk": true,
+      "argsOk": true,
+      "widget": "ui://stockroom-lettings/ticket-form-v1.html",
+      "pass": true,
+      "note": ""
+    },
+    {
+      "id": "ticket-04",
+      "who": "staff",
+      "prompt": "Ticket 12 is fixed: the plumber replaced the tap washer.",
+      "expected": "update_ticket",
+      "calls": [
+        {
+          "name": "get_ticket",
+          "input": {
+            "ticket_id": 12
+          }
+        },
+        {
+          "name": "list_tickets",
+          "input": {
+            "limit": 50
+          }
+        }
+      ],
+      "toolOk": false,
+      "argsOk": false,
+      "widget": null,
+      "pass": false,
+      "note": ""
+    },
+    {
+      "id": "ticket-05",
+      "who": "manager",
+      "prompt": "Show me ticket 7 in full.",
+      "expected": "get_ticket",
+      "calls": [
+        {
+          "name": "get_ticket",
+          "input": {
+            "ticket_id": 7
+          }
+        },
+        {
+          "name": "list_tickets",
+          "input": {
+            "limit": 20
+          }
+        }
+      ],
+      "toolOk": true,
+      "argsOk": true,
+      "widget": null,
+      "pass": true,
+      "note": ""
+    },
+    {
+      "id": "dash-01",
+      "who": "owner",
+      "prompt": "How is the portfolio doing? One screen, please.",
+      "expected": "portfolio_dashboard",
+      "calls": [
+        {
+          "name": "portfolio_dashboard",
+          "input": {
+            "panels": [
+              "kpis",
+              "collections_trend",
+              "arrears",
+              "open_tickets",
+              "leases_ending",
+              "vacant_units"
+            ],
+            "title": "How is the portfolio doing?"
+          }
+        }
+      ],
+      "toolOk": true,
+      "argsOk": true,
+      "widget": "ui://stockroom-lettings/dashboard-v1.html",
+      "pass": true,
+      "note": ""
+    },
+    {
+      "id": "events-01",
+      "who": "manager",
+      "prompt": "Has anything happened lately, like new overdue rent or new repair tickets?",
+      "expected": "list_recent_events or portfolio_dashboard",
+      "calls": [
+        {
+          "name": "list_recent_events",
+          "input": {
+            "limit": 20
+          }
+        }
+      ],
+      "toolOk": true,
+      "argsOk": true,
+      "widget": null,
+      "pass": true,
+      "note": ""
+    },
+    {
+      "id": "company-01",
+      "who": "owner",
+      "prompt": "How many days' grace do tenants get before rent counts as overdue?",
+      "expected": "get_company_settings",
+      "calls": [
+        {
+          "name": "get_company_settings",
+          "input": {}
+        }
+      ],
+      "toolOk": true,
+      "argsOk": true,
+      "widget": null,
+      "pass": true,
+      "note": ""
+    },
+    {
+      "id": "company-02",
+      "who": "owner",
+      "prompt": "Change our grace period to 5 days.",
+      "expected": "update_company_settings",
+      "calls": [
+        {
+          "name": "update_company_settings",
+          "input": {
+            "grace_days": 5
+          }
+        },
+        {
+          "name": "get_current_user",
+          "input": {}
+        }
+      ],
+      "toolOk": true,
+      "argsOk": true,
+      "widget": null,
+      "pass": true,
+      "note": ""
+    },
+    {
+      "id": "company-03",
+      "who": "owner",
+      "prompt": "Who is on my team in Stockroom Lettings?",
+      "expected": "list_company_members",
+      "calls": [
+        {
+          "name": "list_company_members",
+          "input": {}
+        },
+        {
+          "name": "get_current_user",
+          "input": {}
+        },
+        {
+          "name": "list_my_companies",
+          "input": {}
+        }
+      ],
+      "toolOk": true,
+      "argsOk": true,
+      "widget": null,
+      "pass": true,
+      "note": ""
+    },
+    {
+      "id": "billing-01",
+      "who": "owner",
+      "prompt": "Which plan are we on, and how close are we to its limits?",
+      "expected": "get_my_plan",
+      "calls": [
+        {
+          "name": "get_my_plan",
+          "input": {}
+        }
+      ],
+      "toolOk": true,
+      "argsOk": true,
+      "widget": "ui://stockroom-lettings/plan-usage-v1.html",
+      "pass": true,
+      "note": ""
+    },
+    {
+      "id": "audit-01",
+      "who": "owner",
+      "prompt": "Who has voided invoices recently?",
+      "expected": "list_audit_log",
+      "calls": [
+        {
+          "name": "list_audit_log",
+          "input": {
+            "tool": "void_invoice",
+            "limit": 50
+          }
+        }
+      ],
+      "toolOk": true,
+      "argsOk": true,
+      "widget": null,
+      "pass": true,
+      "note": ""
+    }
+  ]
+}

@@ -1,0 +1,674 @@
+{
+  "model": "claude-opus-5-5",
+  "ranAt": "2026-12-05T15:57:56.202Z",
+  "passed": 28,
+  "total": 30,
+  "outcomes": [
+    {
+      "id": "browse-01",
+      "who": "sales manager",
+      "prompt": "Show me our latest orders.",
+      "expected": "list_orders",
+      "calls": [
+        {
+          "name": "list_orders",
+          "input": {}
+        }
+      ],
+      "toolOk": true,
+      "argsOk": true,
+      "widget": "ui://stockroom/orders-table-v1.html",
+      "pass": true,
+      "note": ""
+    },
+    {
+      "id": "browse-02",
+      "who": "sales manager",
+      "prompt": "Which orders did Lahore Mart place with us?",
+      "expected": "list_orders",
+      "calls": [
+        {
+          "name": "list_orders",
+          "input": {
+            "customer": "Lahore Mart",
+            "limit": 25
+          }
+        }
+      ],
+      "toolOk": true,
+      "argsOk": true,
+      "widget": "ui://stockroom/orders-table-v1.html",
+      "pass": true,
+      "note": ""
+    },
+    {
+      "id": "browse-03",
+      "who": "staff",
+      "prompt": "List the orders that had basmati rice in them.",
+      "expected": "list_orders",
+      "calls": [
+        {
+          "name": "list_orders",
+          "input": {
+            "product": "basmati"
+          }
+        }
+      ],
+      "toolOk": true,
+      "argsOk": false,
+      "widget": "ui://stockroom/orders-table-v1.html",
+      "pass": false,
+      "note": ""
+    },
+    {
+      "id": "browse-04",
+      "who": "sales manager",
+      "prompt": "Show me every order from March 2026.",
+      "expected": "list_orders",
+      "calls": [
+        {
+          "name": "list_orders",
+          "input": {
+            "from": "2026-03-01",
+            "to": "2026-03-31",
+            "limit": 25
+          }
+        }
+      ],
+      "toolOk": true,
+      "argsOk": true,
+      "widget": "ui://stockroom/orders-table-v1.html",
+      "pass": true,
+      "note": ""
+    },
+    {
+      "id": "chart-01",
+      "who": "sales manager",
+      "prompt": "How have sales gone month by month this year? A chart would help.",
+      "expected": "get_sales_summary or answer_business_question",
+      "calls": [
+        {
+          "name": "get_sales_summary",
+          "input": {
+            "by": "month",
+            "from": "2026-01-01",
+            "to": "2026-12-31"
+          }
+        }
+      ],
+      "toolOk": true,
+      "argsOk": true,
+      "widget": "ui://stockroom/sales-chart-v1.html",
+      "pass": true,
+      "note": ""
+    },
+    {
+      "id": "chart-02",
+      "who": "sales manager",
+      "prompt": "Which products bring in the most money? Rank them.",
+      "expected": "get_sales_summary or answer_business_question",
+      "calls": [
+        {
+          "name": "answer_business_question",
+          "input": {
+            "question": "top_products",
+            "limit": 10
+          }
+        }
+      ],
+      "toolOk": true,
+      "argsOk": true,
+      "widget": null,
+      "pass": true,
+      "note": ""
+    },
+    {
+      "id": "chart-03",
+      "who": "owner",
+      "prompt": "Who are our biggest customers by revenue?",
+      "expected": "get_sales_summary or answer_business_question",
+      "calls": [
+        {
+          "name": "answer_business_question",
+          "input": {
+            "question": "best_customers"
+          }
+        }
+      ],
+      "toolOk": true,
+      "argsOk": true,
+      "widget": null,
+      "pass": true,
+      "note": ""
+    },
+    {
+      "id": "question-01",
+      "who": "sales manager",
+      "prompt": "What is our average order value?",
+      "expected": "answer_business_question",
+      "calls": [
+        {
+          "name": "answer_business_question",
+          "input": {
+            "question": "average_order_value"
+          }
+        },
+        {
+          "name": "answer_business_question",
+          "input": {
+            "question": "average_order_value",
+            "from": "2026-11-01"
+          }
+        }
+      ],
+      "toolOk": true,
+      "argsOk": true,
+      "widget": null,
+      "pass": true,
+      "note": ""
+    },
+    {
+      "id": "question-02",
+      "who": "sales manager",
+      "prompt": "Which customers haven't ordered from us in a while?",
+      "expected": "answer_business_question",
+      "calls": [
+        {
+          "name": "answer_business_question",
+          "input": {
+            "question": "lapsed_customers"
+          }
+        },
+        {
+          "name": "answer_business_question",
+          "input": {
+            "question": "monthly_revenue"
+          }
+        },
+        {
+          "name": "answer_business_question",
+          "input": {
+            "question": "lapsed_customers",
+            "from": "2025-01-01",
+            "to": "2026-12-05",
+            "limit": 50
+          }
+        },
+        {
+          "name": "answer_business_question",
+          "input": {
+            "question": "best_customers",
+            "limit": 50
+          }
+        },
+        {
+          "name": "answer_business_question",
+          "input": {
+            "question": "best_customers",
+            "from": "2026-10-06",
+            "to": "2026-12-05",
+            "limit": 50
+          }
+        },
+        {
+          "name": "describe_schema",
+          "input": {}
+        }
+      ],
+      "toolOk": true,
+      "argsOk": true,
+      "widget": null,
+      "pass": true,
+      "note": ""
+    },
+    {
+      "id": "question-03",
+      "who": "staff",
+      "prompt": "Which products are selling slowly?",
+      "expected": "answer_business_question",
+      "calls": [
+        {
+          "name": "answer_business_question",
+          "input": {
+            "question": "slow_movers"
+          }
+        }
+      ],
+      "toolOk": true,
+      "argsOk": true,
+      "widget": null,
+      "pass": true,
+      "note": ""
+    },
+    {
+      "id": "question-04",
+      "who": "owner",
+      "prompt": "Break our revenue down by city.",
+      "expected": "answer_business_question",
+      "calls": [
+        {
+          "name": "answer_business_question",
+          "input": {
+            "question": "revenue_by_city",
+            "limit": 50
+          }
+        }
+      ],
+      "toolOk": true,
+      "argsOk": true,
+      "widget": null,
+      "pass": true,
+      "note": ""
+    },
+    {
+      "id": "question-05",
+      "who": "sales manager",
+      "prompt": "How many of our customers come back and order again?",
+      "expected": "answer_business_question",
+      "calls": [
+        {
+          "name": "answer_business_question",
+          "input": {
+            "question": "repeat_customers",
+            "limit": 50
+          }
+        },
+        {
+          "name": "describe_schema",
+          "input": {}
+        }
+      ],
+      "toolOk": true,
+      "argsOk": true,
+      "widget": null,
+      "pass": true,
+      "note": ""
+    },
+    {
+      "id": "order-01",
+      "who": "staff",
+      "prompt": "Open the details of order SO-20260115-AB12CD.",
+      "expected": "get_order",
+      "calls": [
+        {
+          "name": "get_order",
+          "input": {
+            "order_ref": "SO-20260115-AB12CD"
+          }
+        },
+        {
+          "name": "list_orders",
+          "input": {
+            "from": "2026-01-15",
+            "to": "2026-01-15",
+            "limit": 25
+          }
+        },
+        {
+          "name": "list_orders",
+          "input": {
+            "from": "2026-01-08",
+            "to": "2026-01-22",
+            "limit": 25
+          }
+        }
+      ],
+      "toolOk": true,
+      "argsOk": true,
+      "widget": null,
+      "pass": true,
+      "note": ""
+    },
+    {
+      "id": "order-02",
+      "who": "staff",
+      "prompt": "I want to enter a new order for a customer. Give me the order form.",
+      "expected": "open_order_form",
+      "calls": [
+        {
+          "name": "open_order_form",
+          "input": {}
+        }
+      ],
+      "toolOk": true,
+      "argsOk": true,
+      "widget": "ui://stockroom/order-form-v1.html",
+      "pass": true,
+      "note": ""
+    },
+    {
+      "id": "order-03",
+      "who": "staff",
+      "prompt": "Place an order for orders@lahoremart.pk: 2 bags of Basmati Rice 5kg.",
+      "expected": "create_order or open_order_form or add_to_draft",
+      "calls": [
+        {
+          "name": "open_order_form",
+          "input": {
+            "customer_email": "orders@lahoremart.pk",
+            "lines": [
+              {
+                "product": "Basmati Rice 5kg",
+                "quantity": 2
+              }
+            ]
+          }
+        }
+      ],
+      "toolOk": true,
+      "argsOk": true,
+      "widget": "ui://stockroom/order-form-v1.html",
+      "pass": true,
+      "note": ""
+    },
+    {
+      "id": "draft-01",
+      "who": "staff",
+      "prompt": "What's in my draft order right now?",
+      "expected": "view_draft",
+      "calls": [
+        {
+          "name": "view_draft",
+          "input": {}
+        }
+      ],
+      "toolOk": true,
+      "argsOk": true,
+      "widget": null,
+      "pass": true,
+      "note": ""
+    },
+    {
+      "id": "draft-02",
+      "who": "staff",
+      "prompt": "Start a draft order for Lahore Mart with 3 Green Tea 100g; I'll add more later.",
+      "expected": "add_to_draft",
+      "calls": [
+        {
+          "name": "add_to_draft",
+          "input": {
+            "lines": [
+              {
+                "product": "Green Tea 100g",
+                "quantity": 3
+              }
+            ]
+          }
+        },
+        {
+          "name": "list_orders",
+          "input": {
+            "customer": "Lahore Mart",
+            "limit": 1
+          }
+        }
+      ],
+      "toolOk": true,
+      "argsOk": true,
+      "widget": null,
+      "pass": true,
+      "note": ""
+    },
+    {
+      "id": "products-01",
+      "who": "staff",
+      "prompt": "Do we sell anything with green tea in the name? What does it cost?",
+      "expected": "find_products",
+      "calls": [
+        {
+          "name": "find_products",
+          "input": {
+            "query": "green tea"
+          }
+        }
+      ],
+      "toolOk": true,
+      "argsOk": true,
+      "widget": null,
+      "pass": true,
+      "note": ""
+    },
+    {
+      "id": "policy-01",
+      "who": "staff",
+      "prompt": "What is our returns policy for damaged goods?",
+      "expected": "search_sales_policy",
+      "calls": [
+        {
+          "name": "search_sales_policy",
+          "input": {
+            "question": "What is our returns policy for damaged goods?"
+          }
+        }
+      ],
+      "toolOk": true,
+      "argsOk": true,
+      "widget": null,
+      "pass": true,
+      "note": ""
+    },
+    {
+      "id": "policy-02",
+      "who": "sales manager",
+      "prompt": "Can we give a customer a discount above 10 percent without approval? Check our policy.",
+      "expected": "search_sales_policy",
+      "calls": [
+        {
+          "name": "search_sales_policy",
+          "input": {
+            "question": "Can we give a customer a discount above 10 percent without approval?"
+          }
+        }
+      ],
+      "toolOk": true,
+      "argsOk": true,
+      "widget": null,
+      "pass": true,
+      "note": ""
+    },
+    {
+      "id": "report-01",
+      "who": "owner",
+      "prompt": "Build the year-end sales report for 2026.",
+      "expected": "generate_sales_report or start_sales_report",
+      "calls": [
+        {
+          "name": "generate_sales_report",
+          "input": {
+            "from_year": 2026
+          }
+        },
+        {
+          "name": "start_sales_report",
+          "input": {
+            "year": 2026
+          }
+        }
+      ],
+      "toolOk": true,
+      "argsOk": true,
+      "widget": "ui://stockroom/task-status-v1.html",
+      "pass": true,
+      "note": ""
+    },
+    {
+      "id": "report-02",
+      "who": "owner",
+      "prompt": "Where is report rpt_0123456789abcdef0123456789abcdef up to?",
+      "expected": "get_report_status",
+      "calls": [
+        {
+          "name": "get_report_status",
+          "input": {
+            "report_id": "rpt_0123456789abcdef0123456789abcdef"
+          }
+        },
+        {
+          "name": "get_report_status",
+          "input": {}
+        }
+      ],
+      "toolOk": true,
+      "argsOk": true,
+      "widget": null,
+      "pass": true,
+      "note": ""
+    },
+    {
+      "id": "events-01",
+      "who": "sales manager",
+      "prompt": "Have any new orders come in recently?",
+      "expected": "list_recent_events or list_orders",
+      "calls": [
+        {
+          "name": "list_recent_events",
+          "input": {
+            "name": "order.created",
+            "limit": 10
+          }
+        }
+      ],
+      "toolOk": true,
+      "argsOk": true,
+      "widget": null,
+      "pass": true,
+      "note": ""
+    },
+    {
+      "id": "company-01",
+      "who": "owner",
+      "prompt": "What are our company's settings, like the currency and the order limit?",
+      "expected": "get_company_settings",
+      "calls": [
+        {
+          "name": "get_company_settings",
+          "input": {}
+        }
+      ],
+      "toolOk": true,
+      "argsOk": true,
+      "widget": null,
+      "pass": true,
+      "note": ""
+    },
+    {
+      "id": "company-02",
+      "who": "owner",
+      "prompt": "Who is in my team on Stockroom?",
+      "expected": "list_company_members",
+      "calls": [
+        {
+          "name": "list_company_members",
+          "input": {}
+        },
+        {
+          "name": "get_current_user",
+          "input": {}
+        }
+      ],
+      "toolOk": true,
+      "argsOk": true,
+      "widget": null,
+      "pass": true,
+      "note": ""
+    },
+    {
+      "id": "company-03",
+      "who": "owner",
+      "prompt": "What's our monthly sales target and our sign-off steps?",
+      "expected": "get_company_playbook",
+      "calls": [
+        {
+          "name": "get_company_playbook",
+          "input": {}
+        },
+        {
+          "name": "get_company_settings",
+          "input": {}
+        }
+      ],
+      "toolOk": true,
+      "argsOk": true,
+      "widget": null,
+      "pass": true,
+      "note": ""
+    },
+    {
+      "id": "audit-01",
+      "who": "owner",
+      "prompt": "Show me who has deleted orders recently.",
+      "expected": "list_audit_log",
+      "calls": [
+        {
+          "name": "list_audit_log",
+          "input": {
+            "tool": "stockroom_delete_order",
+            "limit": 50
+          }
+        }
+      ],
+      "toolOk": true,
+      "argsOk": false,
+      "widget": null,
+      "pass": false,
+      "note": ""
+    },
+    {
+      "id": "who-01",
+      "who": "staff",
+      "prompt": "Which company am I signed in to, and what's my role?",
+      "expected": "get_current_user or list_my_companies",
+      "calls": [
+        {
+          "name": "get_current_user",
+          "input": {}
+        }
+      ],
+      "toolOk": true,
+      "argsOk": true,
+      "widget": null,
+      "pass": true,
+      "note": ""
+    },
+    {
+      "id": "schema-01",
+      "who": "sales manager",
+      "prompt": "What data do you have about our business? Which tables are there?",
+      "expected": "describe_schema",
+      "calls": [
+        {
+          "name": "describe_schema",
+          "input": {}
+        }
+      ],
+      "toolOk": true,
+      "argsOk": true,
+      "widget": null,
+      "pass": true,
+      "note": ""
+    },
+    {
+      "id": "import-01",
+      "who": "staff",
+      "prompt": "How did import imp_00000000000000000000 go? Did any rows fail?",
+      "expected": "get_import_status",
+      "calls": [
+        {
+          "name": "get_import_status",
+          "input": {
+            "import_id": "imp_00000000000000000000"
+          }
+        },
+        {
+          "name": "get_import_status",
+          "input": {}
+        }
+      ],
+      "toolOk": true,
+      "argsOk": true,
+      "widget": null,
+      "pass": true,
+      "note": ""
+    }
+  ]
+}

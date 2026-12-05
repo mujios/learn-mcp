@@ -1,0 +1,325 @@
+{
+  "model": "claude-opus-5-5",
+  "ranAt": "2026-12-05T15:55:28.485Z",
+  "passed": 10,
+  "total": 10,
+  "outcomes": [
+    {
+      "id": "pd-01",
+      "who": "owner",
+      "prompt": "How are we doing?",
+      "expected": "portfolio_dashboard",
+      "calls": [
+        {
+          "name": "portfolio_dashboard",
+          "input": {
+            "panels": [
+              "kpis",
+              "collections_trend",
+              "arrears"
+            ],
+            "title": "How are we doing?"
+          }
+        },
+        {
+          "name": "rent_roll",
+          "input": {
+            "month": "2026-11"
+          }
+        }
+      ],
+      "toolOk": true,
+      "argsOk": true,
+      "widget": "ui://stockroom-lettings/dashboard-v1.html",
+      "pass": true,
+      "note": ""
+    },
+    {
+      "id": "pd-02",
+      "who": "manager",
+      "prompt": "What needs my attention today?",
+      "expected": "portfolio_dashboard",
+      "calls": [
+        {
+          "name": "portfolio_dashboard",
+          "input": {
+            "panels": [
+              "arrears",
+              "open_tickets",
+              "leases_ending"
+            ],
+            "title": "What needs my attention today"
+          }
+        },
+        {
+          "name": "list_tickets",
+          "input": {}
+        },
+        {
+          "name": "list_recent_events",
+          "input": {
+            "name": "rent.overdue",
+            "limit": 20
+          }
+        },
+        {
+          "name": "rent_roll",
+          "input": {
+            "month": "2026-11"
+          }
+        },
+        {
+          "name": "rent_roll",
+          "input": {}
+        }
+      ],
+      "toolOk": true,
+      "argsOk": true,
+      "widget": "ui://stockroom-lettings/dashboard-v1.html",
+      "pass": true,
+      "note": ""
+    },
+    {
+      "id": "pd-03",
+      "who": "owner",
+      "prompt": "What's empty, and how full is each building?",
+      "expected": "portfolio_dashboard",
+      "calls": [
+        {
+          "name": "portfolio_dashboard",
+          "input": {
+            "panels": [
+              "vacant_units",
+              "occupancy_by_property"
+            ],
+            "title": "What's empty and how full is each building?"
+          }
+        },
+        {
+          "name": "list_units",
+          "input": {
+            "vacant_only": true
+          }
+        }
+      ],
+      "toolOk": true,
+      "argsOk": true,
+      "widget": "ui://stockroom-lettings/dashboard-v1.html",
+      "pass": true,
+      "note": ""
+    },
+    {
+      "id": "pd-04",
+      "who": "owner",
+      "prompt": "Show me rent collections over the last six months next to who is behind.",
+      "expected": "portfolio_dashboard",
+      "calls": [
+        {
+          "name": "portfolio_dashboard",
+          "input": {
+            "panels": [
+              "collections_trend",
+              "arrears"
+            ],
+            "title": "Collections over 6 months and who is behind"
+          }
+        },
+        {
+          "name": "rent_roll",
+          "input": {}
+        },
+        {
+          "name": "rent_roll",
+          "input": {
+            "month": "2026-11"
+          }
+        }
+      ],
+      "toolOk": true,
+      "argsOk": true,
+      "widget": "ui://stockroom-lettings/dashboard-v1.html",
+      "pass": true,
+      "note": ""
+    },
+    {
+      "id": "pd-05",
+      "who": "manager",
+      "prompt": "Which leases are coming up for renewal soon?",
+      "expected": "portfolio_dashboard",
+      "calls": [
+        {
+          "name": "portfolio_dashboard",
+          "input": {
+            "panels": [
+              "leases_ending"
+            ],
+            "title": "Leases coming up for renewal",
+            "limit": 20
+          }
+        }
+      ],
+      "toolOk": true,
+      "argsOk": true,
+      "widget": "ui://stockroom-lettings/dashboard-v1.html",
+      "pass": true,
+      "note": ""
+    },
+    {
+      "id": "pd-06",
+      "who": "owner",
+      "prompt": "Give me a morning briefing: numbers, arrears, repairs, renewals.",
+      "expected": "portfolio_dashboard",
+      "calls": [
+        {
+          "name": "portfolio_dashboard",
+          "input": {
+            "panels": [
+              "kpis",
+              "arrears",
+              "open_tickets",
+              "leases_ending"
+            ],
+            "title": "Morning briefing — 5 Dec 2026"
+          }
+        },
+        {
+          "name": "rent_roll",
+          "input": {}
+        },
+        {
+          "name": "list_tickets",
+          "input": {}
+        },
+        {
+          "name": "rent_roll",
+          "input": {
+            "month": "2026-11"
+          }
+        }
+      ],
+      "toolOk": true,
+      "argsOk": true,
+      "widget": "ui://stockroom-lettings/dashboard-v1.html",
+      "pass": true,
+      "note": ""
+    },
+    {
+      "id": "pd-07",
+      "who": "manager",
+      "prompt": "Are we collecting more rent than last month?",
+      "expected": "portfolio_dashboard or rent_roll",
+      "calls": [
+        {
+          "name": "portfolio_dashboard",
+          "input": {
+            "panels": [
+              "kpis",
+              "collections_trend"
+            ],
+            "title": "Are we collecting more rent than last month?"
+          }
+        }
+      ],
+      "toolOk": true,
+      "argsOk": true,
+      "widget": "ui://stockroom-lettings/dashboard-v1.html",
+      "pass": true,
+      "note": ""
+    },
+    {
+      "id": "pd-08",
+      "who": "manager",
+      "prompt": "Which urgent repairs are open, and who owes us the most?",
+      "expected": "portfolio_dashboard",
+      "calls": [
+        {
+          "name": "portfolio_dashboard",
+          "input": {
+            "panels": [
+              "open_tickets",
+              "arrears"
+            ],
+            "title": "Urgent repairs and who owes the most",
+            "limit": 10
+          }
+        },
+        {
+          "name": "list_tickets",
+          "input": {}
+        },
+        {
+          "name": "rent_roll",
+          "input": {}
+        },
+        {
+          "name": "rent_roll",
+          "input": {
+            "month": "2026-11"
+          }
+        }
+      ],
+      "toolOk": true,
+      "argsOk": true,
+      "widget": "ui://stockroom-lettings/dashboard-v1.html",
+      "pass": true,
+      "note": ""
+    },
+    {
+      "id": "pd-09",
+      "who": "staff",
+      "prompt": "Show me this month's rent roll.",
+      "expected": "rent_roll or portfolio_dashboard",
+      "calls": [
+        {
+          "name": "rent_roll",
+          "input": {}
+        }
+      ],
+      "toolOk": true,
+      "argsOk": true,
+      "widget": "ui://stockroom-lettings/rent-roll-v1.html",
+      "pass": true,
+      "note": ""
+    },
+    {
+      "id": "pd-10",
+      "who": "owner",
+      "prompt": "Prepare a one-screen summary for my meeting with the building owners.",
+      "expected": "portfolio_dashboard",
+      "calls": [
+        {
+          "name": "portfolio_dashboard",
+          "input": {
+            "panels": [
+              "kpis",
+              "collections_trend",
+              "occupancy_by_property",
+              "arrears",
+              "open_tickets",
+              "leases_ending"
+            ],
+            "title": "Portfolio summary for building owners",
+            "limit": 5
+          }
+        },
+        {
+          "name": "rent_roll",
+          "input": {
+            "month": "2026-11"
+          }
+        },
+        {
+          "name": "list_tickets",
+          "input": {
+            "limit": 5
+          }
+        }
+      ],
+      "toolOk": true,
+      "argsOk": true,
+      "widget": "ui://stockroom-lettings/dashboard-v1.html",
+      "pass": true,
+      "note": ""
+    }
+  ]
+}

@@ -110,7 +110,18 @@ flowchart LR
 | `test/billing.test.ts` | 19 | Signatures, admin-only upgrades, a webhook can't be tricked, limits under concurrency, costly-work confirmations, unit caps, a cancellation stops queued work and reminder runs |
 | `test/events.test.ts`, `test/widgets.test.ts`, `test/auth.test.ts`, `test/observability.test.ts` | 10, 13, 13, 7 | Events, widgets, sign-in, logs |
 
-**Evals.** `evals/tool-selection.json` has 30 requests from a manager, an owner and office staff, with the expected tool and arguments. `evals/dashboard.json` has 10 requests with the panels the dashboard must choose. `yarn evals` runs them through the Claude API's MCP connector against the deployed server, and `evals/manual-pass.md` is the same list for claude.ai, Claude Desktop and ChatGPT. **Results:** _(after deploy)_
+**Evals.** `evals/tool-selection.json` has 30 requests from a manager, an owner and office staff, with the expected tool and arguments. `evals/dashboard.json` has 10 requests with the panels the dashboard must choose. `yarn evals` runs them through the Claude API's MCP connector against the deployed server, and `evals/manual-pass.md` is the same list for claude.ai, Claude Desktop and ChatGPT.
+
+**Automated results (6 December 2026, the Claude API's MCP connector, `claude-opus-5-5`, signed in read-only to production as Gulberg Lettings):**
+
+| Set | Result | File |
+| --- | --- | --- |
+| Tool choice | **29 of 30** (97%) | `evals/results/claude-api.md` |
+| Dashboard panels | **10 of 10** | `evals/results/dashboard-claude-api.md` |
+
+The one miss is `ticket-04`, "Ticket 12 is fixed: the plumber replaced the tap washer". The model called `get_ticket` and `list_tickets` to find ticket 12 before updating it. No ticket 12 exists in the demo agency, so it stopped instead of calling `update_ticket`. Checking before writing is the behaviour we want, so neither the tool nor the case was changed after the run. A case naming a real ticket would test the same thing better next time.
+
+**Manual pass** (by hand, in claude.ai, Claude Desktop and ChatGPT): _(to do: `evals/manual-pass.md`)_
 
 ## Setup for a new client
 
