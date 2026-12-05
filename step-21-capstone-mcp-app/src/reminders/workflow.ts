@@ -14,12 +14,16 @@
  * roll) and a rent.overdue event that a company can wire to SMS or WhatsApp
  * through an events webhook. This server sends no messages itself.
  *
- * Run-time checks, at every step: the company's plan from Neon (a
- * cancellation stops the run, with the reason), and the invoice's own state.
+ * Run-time checks, before every reminder (each one is a write and an event
+ * the agency may turn into a message): the starter is still a member AND
+ * still a manager (from D1, now, not from when the run began), the
+ * company's plan from Neon (a cancellation stops the run), and the
+ * invoice's own state. A failed check stops the run with the reason.
  * Every read and write is as the run's company, under row-level security.
  */
 import { WorkflowEntrypoint, type WorkflowEvent, type WorkflowStep } from "cloudflare:workers";
 import { NonRetryableError } from "cloudflare:workflows";
+import { findMembership } from "../auth/membership";
 import { type PlanId, billingDb, freshPlan, planStillCovers } from "../billing/plans";
 import { emitEvent } from "../events/emit";
 import { readSettings } from "../settings/settings";
@@ -27,6 +31,8 @@ import { type DatabaseBinding, type TenantEnvelope, isTenantEnvelope } from "../
 import { databaseFor, findPlacement } from "../tenant/router";
 
 export type ReminderParams = { envelope: TenantEnvelope; runId: string; invoiceId: number };
+/** The roles that may run reminders: the same as may issue invoices (managers). */
+const MAY_REMIND = new Set(["admin"]);
 /** Sent to a run when a payment is recorded for its invoice: it re-checks at once. */
 export const PAYMENT_EVENT = "payment";
 export type PaymentNotice = { invoiceId: number; requestId: string };
@@ -72,11 +78,26 @@ export class RentReminderWorkflow extends WorkflowEntrypoint<Env, ReminderParams
         );
         return row ?? null;
       });
-    /** Stops the run if the company's plan went down since it started (step 20). Returns the reason, or null. */
-    const planStop = async (database: DatabaseBinding, planAtStart: PlanId): Promise<string | null> => {
-      const plan = await freshPlan(billingDb(this.env, envelope), orgId);
-      if (planStillCovers(planAtStart, plan)) return null;
-      const reason = `Stopped: the company's plan changed from ${planAtStart} to ${plan.plan_id} after reminders were started.`;
+    /**
+     * Stops the run if the authority behind it is gone: the starter was removed
+     * or demoted, or the company's plan went down (step 20). Read fresh each
+     * time, never from when the run began. Returns the reason, or null.
+     */
+    const authorityStop = async (database: DatabaseBinding, planAtStart: PlanId): Promise<string | null> => {
+      const [membership, plan] = await Promise.all([
+        findMembership(this.env.AUTH_DB, envelope.userId, orgId),
+        freshPlan(billingDb(this.env, envelope), orgId),
+      ]);
+      const why =
+        membership === null
+          ? "the manager who started them is no longer a member of the company"
+          : !MAY_REMIND.has(membership.role)
+            ? `the person who started them is now a ${membership.role}, and only managers may run reminders`
+            : !planStillCovers(planAtStart, plan)
+              ? `the company's plan changed from ${planAtStart} to ${plan.plan_id}`
+              : null;
+      if (why === null) return null;
+      const reason = `Stopped: ${why} after reminders were started.`;
       await mark(database, "stopped", "stopped", { reason });
       return reason;
     };
@@ -118,7 +139,7 @@ export class RentReminderWorkflow extends WorkflowEntrypoint<Env, ReminderParams
       };
     });
     const { database, planAtStart } = setup;
-    const stoppedAtStart = await step.do("check the plan", DB_RETRIES, () => planStop(database, planAtStart));
+    const stoppedAtStart = await step.do("check the plan", DB_RETRIES, () => authorityStop(database, planAtStart));
     if (stoppedAtStart !== null) return { status: "stopped", reason: stoppedAtStart };
 
     // 2. Wait until it would be overdue (a durable sleep: no Worker runs meanwhile).
@@ -130,7 +151,7 @@ export class RentReminderWorkflow extends WorkflowEntrypoint<Env, ReminderParams
     // 3 to 5. Remind, wait, repeat.
     for (let n = 1; n <= setup.max; n++) {
       const outcome = await step.do(`check before reminder ${n}`, DB_RETRIES, async () => {
-        const stop = (await planStop(database, planAtStart)) ?? (await settled(database));
+        const stop = (await authorityStop(database, planAtStart)) ?? (await settled(database));
         if (stop !== null) return { stop };
         const invoice = await invoiceNow(database);
         if (invoice === null) return { stop: "void" };

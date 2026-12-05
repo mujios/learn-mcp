@@ -1,6 +1,8 @@
 # Step 21 notes: Stockroom Lettings, the capstone
 
-**Live MCP URL:** https://learn-mcp-step-21.mujtabamcp.workers.dev/mcp _(not deployed yet: deploy is the next step, see "Status")_
+**Live MCP URL:** https://learn-mcp-step-21.mujtabamcp.workers.dev/mcp
+
+**Staging:** https://learn-mcp-step-21-staging.mujtabamcp.workers.dev/mcp
 
 **Demo video (≤ 3 minutes):** _(link, after recording)_ · **Project defence:** _(link, after recording)_
 
@@ -8,15 +10,18 @@ Stockroom's next product is **Stockroom Lettings**, property management in Claud
 
 The README allows another client and domain in place of Stockroom Inventory, as long as the requirements table is met. Property management was chosen because it is a market where agencies pay monthly. It also exercises every core row, and it needs the extras for real reasons: invoicing and reminders are real multi-step jobs that wait, and statements are real bulk imports.
 
-## Status (5 December 2026)
+## Status (6 December 2026)
 
 | | |
 | --- | --- |
 | Code | Complete: 32 tools, 5 widgets, 3 migrations, 1 Workflow, 2 queues, 2 Durable Objects |
-| Tests | **218 of 218 pass** (`yarn test`, in Linux like CI): property, billing, security, observability, events, widgets, auth, the data matrix and the cross-tenant suite |
+| Tests | **All pass** (`yarn test`, in Linux like CI): property, billing, security, observability, events, widgets, auth, the data matrix and the cross-tenant suite, including a manager removed or demoted partway through a reminder run or an import |
+| Architecture | `yarn check:architecture`: 8 of 8 rules pass (ARCHITECTURE.md), in CI on every push |
 | Type check | Clean (Worker, scripts and widgets) |
 | Evals | Sets written: 30 tool-choice and 10 dashboard requests. Automated and manual runs happen after deploy (below) |
-| Deploy | Waiting: needs a new Neon project for the capstone (the earlier projects are at the free plan's branch limit), the queues, the secrets and Stripe setup. See RELEASE.md |
+| Deploy | **Production and staging live.** Their own Neon project (`learn-mcp-capstone`, branches `production`, `staging`, `dev`), with a dedicated database `stockroom_enterprise_1` on each. Queues, Workflow, KV and rate-limit namespaces per environment. Stripe (test mode) prices and webhooks for both |
+| Demo agencies | Three on each environment, seeded with the demo portfolio: **Gulberg Lettings** (Agency plan), **Model Town Properties** (Starter, to show limits and the upgrade) and **DHA Estates** (Agency, on the **enterprise tier**: its own database) |
+| Live checks (6 Dec) | Production 25/25 and staging 32/32 (sign-in through OAuth, 32 tools and 5 widgets, the read-only sweep, rent roll, lease card, dashboard, ticket form, an urgent ticket, next month's invoicing with 10 reminder runs, a bank import matching 1 and reporting 1, the `ticket.opened` event, plan limits, and isolation: B and C never see A's property, ticket or events). `yarn check:live` release gate: 11/11 on both |
 
 ## Architecture
 
@@ -68,7 +73,7 @@ flowchart LR
 | Business data | Core | The 3NF schema above, on Neon |
 | Screens in the chat | Core | Rent roll (with month arrows), lease card, ticket form (submits through the host), portfolio dashboard (the model picks from 7 panels) and plan usage |
 | Safe against attack | Core | SECURITY.md: a threat model, ten ranked risks, each with its test. Typed confirmations for ending a lease and voiding an invoice. An injection test on tenant-written ticket text |
-| Proven and observable | Core | 218 tests, an eval set, one structured log line and span per tool call (OBSERVABILITY.md), CI on every push |
+| Proven and observable | Core | 222 tests, an eval set, one structured log line and span per tool call (OBSERVABILITY.md), CI on every push |
 | Production | Core | Staging and production environments, a release checklist with canary and rollback (RELEASE.md), CI (`.github/workflows/step-21-tests.yml`) |
 | A price | Core | Below, and in CLIENT.md |
 
@@ -94,11 +99,11 @@ flowchart LR
 
 ## Evaluation
 
-**Tests: 218 of 218 pass.**
+**Tests: 222 of 222 pass** (Linux, fresh databases, 6 December 2026).
 
 | File | Tests | What it covers |
 | --- | --- | --- |
-| `test/property.test.ts` | 23 | Portfolio, leases (one active per unit, in code and in the database), rent roll statuses, payments (over-balance, duplicate reference), safe re-invoicing, voiding, the bank-import consumer (match by `INV-n` and by name with the exact balance, duplicates, unmatched, redelivery), the reminder Workflow (every reminder then `finished`, `paid`, wrong user refused), tickets (urgent first, the form, resolve needs a note), the dashboard |
+| `test/property.test.ts` | 27 | Portfolio, leases (one active per unit, in code and in the database), rent roll statuses, payments (over-balance, duplicate reference), safe re-invoicing, voiding, the bank-import consumer (match by `INV-n` and by name with the exact balance, duplicates, unmatched, redelivery), the reminder Workflow (every reminder then `finished`, `paid`, wrong user refused, a manager removed or demoted mid-run stops it), the import consumer when its starter is removed or demoted after queuing, tickets (urgent first, the form, resolve needs a note), the dashboard |
 | `test/data-matrix.test.ts` | 81 | Every table under RLS; what the app role may not do; every query with RLS bypassed; every read tool never shows company B |
 | `tests/tenancy/*` | 25 | The cross-tenant suite (shared and dedicated tiers) and the tenant helpers |
 | `test/security.test.ts` | 27 | One block per risk in SECURITY.md |
@@ -156,3 +161,13 @@ A heavy job is one month's invoicing (with its reminder runs) or one bank statem
 - **One tool end to end: `record_payment`.** The token is checked (audience, scope `stockroom:write`), then the company and role come from D1. The guard checks the rate limit and the plan, and writes the audit row. The Zod schema refuses a negative amount. `getInvoice` runs under RLS with `WHERE org_id`, then come the balance and future-date checks. The insert hits the per-company unique reference, and a duplicate returns "already recorded". `sendEvent("payment")` wakes the reminder run, which re-checks and ends as `paid`.
 - **One tenant-isolation decision.** Bank references are unique per company (`UNIQUE (org_id, reference)`), not globally. With a global rule, agency B's import could fail because agency A once recorded the same reference. That error would tell B that the reference exists somewhere else, and it would break B's import. Shown by the data matrix and the cross-tenant suite.
 - **One change I made.** The duplicate-reference fix found by the tests (CHANGELOG.md): a repeated reference in one statement was "unmatched" instead of "duplicate", because the first row had already paid the invoice. Duplicates are now checked before matching.
+
+## Resources this step shares, and why (free-plan limits)
+
+- **Sign-in database (D1).** The free plan allows 10 D1 databases, and steps 4 to 13 use all 10. So steps 14 to 21 share step 13's `learn-mcp-step-13-auth`, and with it `BETTER_AUTH_SECRET` (Better Auth encrypts its signing keys with it). The auth migrations stay additive so every sharing step keeps working. One account signs in to all of them, and a company has the same ID in each. Each step's business data still lives on its **own Neon branch**, so step N never reads step M's rows.
+- **No Hyperdrive.** The account's free plan allows 10 Hyperdrive configs, and steps 6 to 10 use 9 of them. So from step 11 the Worker connects to Neon's pooled endpoint, with the connection strings as Worker secrets (`APP_DATABASE_URL`, `APP_DATABASE_URL_ENTERPRISE_1`) for the least-privileged `stockroom_app` role, in place of a Hyperdrive binding. Row-level security, `forTenant` and the tenant router are unchanged; what is lost is Hyperdrive's connection pooling at the edge, so each transaction opens a fresh connection (slower, not less safe).
+- **KV:** the capstone has its own namespaces for production and staging.
+- **Staging sign-in.** The staging Worker uses step 12's sign-in database (`learn-mcp-step-12-auth`), because no new D1 database can be created. Production and staging still share nothing else: they have their own Neon branch, KV, queues, Workflow, rate-limit namespace and secrets.
+- **What the step owns:** its Worker, its Neon branch, its Durable Object classes, its queues, its Workflow, its KV namespaces and its own Neon project, and its rate-limit namespace.
+
+The options for each limit are in [docs/costs-and-cleanup.md](../docs/costs-and-cleanup.md).

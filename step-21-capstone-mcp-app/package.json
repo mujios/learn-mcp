@@ -34,7 +34,12 @@
     "rollback": "wrangler rollback",
     "db:seed:staging": "node scripts/seed-portfolio.ts --staging",
     "db:migrate:staging": "node scripts/migrate.ts --staging",
-    "db:app-role:staging": "node scripts/create-app-role.ts --staging"
+    "db:app-role:staging": "node scripts/create-app-role.ts --staging",
+    "db:migrate:remote:staging": "wrangler d1 migrations apply AUTH_DB --remote --env staging",
+    "db:migrate:all:staging": "node scripts/migrate.ts --all --staging",
+    "deployments:staging": "wrangler deployments list --env staging",
+    "rollback:staging": "wrangler rollback --env staging",
+    "check:architecture": "bash scripts/check-architecture.sh"
   },
   "dependencies": {
     "@better-auth/cimd": "1.7.29",

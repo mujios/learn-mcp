@@ -225,6 +225,37 @@ describe("bank statement imports (Queues): matched, or reported, never guessed",
     expect(await ownerQuery("SELECT count(*)::int AS n FROM payments WHERE org_id = $1 AND reference LIKE 'MEEZAN-%'", [admin.orgId])).toEqual([{ n: 2 }]);
   });
 
+  it.each([
+    ["removed", (userId: string) => companyAdmin.remove(admin.orgId, userId), /no longer a member/],
+    ["demoted to staff", (userId: string) => companyAdmin.setRole(admin.orgId, userId, "member"), /now a member, and only managers may import/],
+  ] as const)("a manager %s after queuing: the import is refused with the reason, nothing recorded", async (_label, change, reason) => {
+    const person = await connectUser(`Import manager ${_label}`);
+    await companyAdmin.addMember(admin.orgId, person.userId, "admin");
+    const invoice = await invoiceOf("Hina Malik", monthsAgo(0));
+    const importId = `imp_${crypto.randomUUID().replaceAll("-", "").slice(0, 20)}`;
+    const reference = `STALE-${importId.slice(4, 12)}`;
+    await asOwner((q) =>
+      q("INSERT INTO imports (org_id, import_id, started_by, total_rows, plan_at_start) VALUES ($1, $2, $3, 1, 'business')", [admin.orgId, importId, person.userId]),
+    );
+    // Queued while they were a manager; the change lands before the consumer runs.
+    await change(person.userId);
+    const message: ImportMessage = {
+      envelope: { orgId: admin.orgId, userId: person.userId, requestId: "test" },
+      importId,
+      rows: [{ row_no: 1, date: new Date().toISOString().slice(0, 10), amount: String(invoice.balance), reference, description: `Rent INV-${invoice.id}` }],
+    };
+    const batch = createMessageBatch<ImportMessage>("learn-mcp-step-21-bank-imports", [{ id: "m1", timestamp: new Date(), attempts: 1, body: message }]);
+    const ctx = createExecutionContext();
+    await (worker.queue as ExportedHandlerQueueHandler<Env>)(batch as MessageBatch<unknown>, env, ctx);
+    await getQueueResult(batch, ctx);
+
+    const [row] = await ownerQuery("SELECT status, refused_reason FROM imports WHERE org_id = $1 AND import_id = $2", [admin.orgId, importId]);
+    expect(row).toMatchObject({ status: "refused" });
+    expect(String(row?.refused_reason)).toMatch(reason);
+    expect(await ownerQuery("SELECT 1 FROM payments WHERE org_id = $1 AND reference = $2", [admin.orgId, reference])).toEqual([]);
+    await deleteCompanies([person.orgId]);
+  });
+
   it("checks the CSV before anything is queued", async () => {
     const r = await mcpAs(admin.token).tool("import_bank_statement", { csv: "when,how much\n2026-12-01,5" });
     expect(r.result?.isError).toBe(true);
@@ -234,10 +265,14 @@ describe("bank statement imports (Queues): matched, or reported, never guessed",
 
 describe("rent reminders (Workflows): durable, stop when paid", () => {
   /** Starts a reminder run for an invoice the way issue_rent_invoices does, with the waits shortened. */
-  async function startRun(invoiceId: number, modify: (m: Parameters<Parameters<Awaited<ReturnType<typeof introspectWorkflowInstance>>["modify"]>[0]>[0]) => Promise<void>) {
+  async function startRun(
+    invoiceId: number,
+    modify: (m: Parameters<Parameters<Awaited<ReturnType<typeof introspectWorkflowInstance>>["modify"]>[0]>[0]) => Promise<void>,
+    starter: string = admin.userId,
+  ) {
     const runId = newReminderRunId();
     await asOwner((q) =>
-      q("INSERT INTO rent_reminders (org_id, invoice_id, run_id, started_by, plan_at_start) VALUES ($1, $2, $3, $4, 'business')", [admin.orgId, invoiceId, runId, admin.userId]),
+      q("INSERT INTO rent_reminders (org_id, invoice_id, run_id, started_by, plan_at_start) VALUES ($1, $2, $3, $4, 'business')", [admin.orgId, invoiceId, runId, starter]),
     );
     const instance = await introspectWorkflowInstance(env.RENT_REMINDERS, runId);
     await instance.modify(async (m) => {
@@ -245,10 +280,68 @@ describe("rent reminders (Workflows): durable, stop when paid", () => {
       await m.disableRetryDelays();
       await modify(m);
     });
-    const params: ReminderParams = { envelope: { orgId: admin.orgId, userId: admin.userId, requestId: "test" }, runId, invoiceId };
+    const params: ReminderParams = { envelope: { orgId: admin.orgId, userId: starter, requestId: "test" }, runId, invoiceId };
     await env.RENT_REMINDERS.create({ id: runId, params });
     return { runId, instance };
   }
+
+  /** An unpaid invoice long overdue (`yearsAgo` keeps each test's month apart). */
+  async function overdueInvoice(yearsAgo: number): Promise<number> {
+    const [row] = await asOwner((q) =>
+      q<{ id: number }>(
+        `INSERT INTO rent_invoices (org_id, lease_id, period, amount, due_date)
+         SELECT org_id, lease_id, date_trunc('month', current_date - make_interval(years => $2))::date, 1000,
+                date_trunc('month', current_date - make_interval(years => $2))::date + 4
+         FROM leases WHERE org_id = $1 AND status = 'active' ORDER BY lease_id LIMIT 1
+         RETURNING invoice_id::int AS id`,
+        [admin.orgId, yearsAgo],
+      ),
+    );
+    return Number(row?.id);
+  }
+
+  /**
+   * Starts a run as a second manager, lets it record reminder 1 and wait,
+   * then `change`s that manager's membership and wakes the run. The check
+   * before reminder 2 must see the change and stop: authority is read at run
+   * time, not taken from when the run began.
+   */
+  async function changedMidRun(yearsAgo: number, change: (userId: string) => Promise<void>) {
+    const person = await connectUser(`Reminder manager ${yearsAgo}`);
+    await companyAdmin.addMember(admin.orgId, person.userId, "admin");
+    const invoiceId = await overdueInvoice(yearsAgo);
+    const { runId, instance } = await startRun(invoiceId, async () => undefined, person.userId);
+    try {
+      let sent = 0;
+      for (let i = 0; i < 40 && sent < 1; i++) {
+        await new Promise((resolve) => setTimeout(resolve, 250));
+        const [row] = await ownerQuery("SELECT reminders_sent FROM rent_reminders WHERE org_id = $1 AND run_id = $2", [admin.orgId, runId]);
+        sent = Number(row?.reminders_sent ?? 0);
+      }
+      expect(sent).toBe(1); // mid-run: one reminder recorded, waiting for the next
+      await change(person.userId);
+      // Wake it early, exactly as record_payment would (the invoice stays unpaid).
+      await (await env.RENT_REMINDERS.get(runId)).sendEvent({ type: "payment", payload: { invoiceId, requestId: "test" } });
+      await instance.waitForStatus("complete");
+      expect(await instance.getOutput()).toMatchObject({ status: "stopped" });
+    } finally {
+      await instance.dispose();
+      await deleteCompanies([person.orgId]);
+    }
+    const [row] = await ownerQuery("SELECT status, reminders_sent, reason FROM rent_reminders WHERE org_id = $1 AND run_id = $2", [admin.orgId, runId]);
+    expect(row).toMatchObject({ status: "stopped", reminders_sent: 1 });
+    return String(row?.reason);
+  }
+
+  it("a manager removed partway through a run: the next reminder doesn't happen", async () => {
+    const reason = await changedMidRun(4, (userId) => companyAdmin.remove(admin.orgId, userId));
+    expect(reason).toMatch(/no longer a member/);
+  });
+
+  it("a manager demoted to staff partway through a run: the next reminder doesn't happen", async () => {
+    const reason = await changedMidRun(5, (userId) => companyAdmin.setRole(admin.orgId, userId, "member"));
+    expect(reason).toMatch(/now a member, and only managers may run reminders/);
+  });
 
   it("an unpaid overdue invoice gets every reminder, one rent.overdue event, then 'finished'", async () => {
     // An invoice three years overdue, so every reminder is due at once.

@@ -32,7 +32,7 @@ Nothing is shared between staging and production: not the sign-in database, the 
 
 ## Pipeline
 
-`.github/workflows/step-21-tests.yml` runs on every push that touches this step: type-check, then all 218 tests, then the cross-tenant suite on its own. No secrets are needed: Postgres runs in the job, and Stripe is answered by the tests. Deploys are by hand, as above. Step 18's workflow shows the full staging, gate, canary and promote pipeline. To use it here, copy it and change the folder and Worker names.
+`.github/workflows/step-21-tests.yml` runs on every push that touches this step: type-check, then the architecture rules, then all 222 tests, then the cross-tenant suite on its own. No secrets are needed: Postgres runs in the job, and Stripe is answered by the tests. Deploys are by hand, as above. Step 18's workflow shows the full staging, gate, canary and promote pipeline. To use it here, copy it and change the folder and Worker names.
 
 ## Versioning
 

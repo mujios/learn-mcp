@@ -2,13 +2,13 @@
  * Creates a dedicated Neon database for one enterprise company, and readies it:
  *
  *   yarn db:create-dedicated --binding HYPERDRIVE_ENTERPRISE_1                dev branch
- *   yarn db:create-dedicated --binding HYPERDRIVE_ENTERPRISE_1 --production   step-15 branch
+ *   yarn db:create-dedicated --binding HYPERDRIVE_ENTERPRISE_1 --production   production branch
  *
  * 1. CREATE DATABASE stockroom_enterprise_1 on the branch (as the owner).
  * 2. Apply the same numbered migrations as the shared database.
- * 3. Delete the demo company's sample rows: a dedicated database holds one
- *    company's data and nobody else's.
- * 4. Write its connection strings to .env: the owner's (for migrations) and
+ *    (They hold no sample company: the demo portfolio is only ever loaded
+ *    on request, for one company, by yarn db:seed.)
+ * 3. Write its connection strings to .env: the owner's (for migrations) and
  *    stockroom_app's (for yarn dev and tests, or for Hyperdrive in production).
  *
  * Then point a company at it with yarn db:set-tier. Run yarn db:app-role first:
@@ -65,24 +65,7 @@ const ownerUrl = withDatabase(target.url);
 setEnvLine(ownerUrlName(binding, target.name), ownerUrl);
 await migrateDatabase(ownerUrl, `${binding}, database ${database}`);
 
-// 3. No sample company in a database that belongs to one customer.
-const owner = new pg.Client({ connectionString: ownerUrl });
-await owner.connect();
-try {
-  await owner.query("BEGIN");
-  for (const table of [
-    "order_items", "orders", "customers", "products", "categories",
-    "staging.order_lines_2nf", "staging.orders_2nf", "staging.sales_1nf", "staging.flat_sales",
-  ]) {
-    await owner.query(`DELETE FROM ${table} WHERE org_id = 'demo'`);
-  }
-  await owner.query("COMMIT");
-} finally {
-  await owner.end();
-}
-console.log("  removed the demo company's sample rows");
-
-// 4. How stockroom_app reaches it.
+// 3. How stockroom_app reaches it.
 // yarn dev reads APP_DATABASE_URL_<NAME> (mirrored below); the eval scripts read the older name.
 const appName = appUrlName(target.name, binding);
 setEnvLine(appName, withDatabase(appUrl));

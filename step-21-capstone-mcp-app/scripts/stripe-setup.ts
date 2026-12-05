@@ -4,8 +4,9 @@
  *   yarn stripe:setup                                         prices -> dev branch
  *   yarn stripe:setup --production --webhook https://<worker>/billing/stripe/webhook
  *
- * 1. The Pro and Business products, each with a monthly USD price, found by
- *    a fixed lookup key (stockroom_pro_monthly, ...) so a second run reuses them.
+ * 1. The Growth and Agency products, each with a monthly USD price, found by
+ *    a fixed lookup key (stockroom_lettings_growth_monthly, ...) so a second
+ *    run reuses them.
  * 2. Their price IDs, written into the `plans` table of the chosen branch
  *    (price IDs belong to one Stripe account, so they aren't in a migration).
  * 3. With --webhook: the endpoint for the three events the server handles.
@@ -18,6 +19,7 @@
  */
 import pg from "pg";
 import { parseArgs } from "node:util";
+import { PLAN_CATALOG } from "../src/billing/catalog.ts";
 import { databaseTarget, setEnvLine } from "./database-url.ts";
 
 const { values } = parseArgs({
@@ -33,10 +35,15 @@ if (!key.startsWith("sk_test_")) {
   throw new Error("Set STRIPE_SECRET_KEY to a Stripe TEST secret key (sk_test_...) in .env. Live keys are refused.");
 }
 
-const PAID_PLANS = [
-  { plan_id: "pro", name: "Stockroom Pro", cents: 2900, lookup: "stockroom_pro_monthly" },
-  { plan_id: "business", name: "Stockroom Business", cents: 9900, lookup: "stockroom_business_monthly" },
-] as const;
+// From the catalogue (src/billing/catalog.ts), so Stripe and /pricing can't
+// disagree. The lookup keys are this product's own: the sales assistant's
+// prices (step 20) live in the same test account.
+const PAID_PLANS = PLAN_CATALOG.filter((p) => p.price_usd_cents > 0).map((p) => ({
+  plan_id: p.plan_id,
+  name: `Stockroom Lettings ${p.name}`,
+  cents: p.price_usd_cents,
+  lookup: `stockroom_lettings_${p.name.toLowerCase()}_monthly`,
+}));
 const WEBHOOK_EVENTS = ["checkout.session.completed", "customer.subscription.updated", "customer.subscription.deleted"];
 
 async function stripe<T>(method: "GET" | "POST" | "DELETE", path: string, form?: Record<string, string>): Promise<T> {
