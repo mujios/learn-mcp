@@ -1,0 +1,125 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Stockroom Lettings (the step 21 capstone): property and rent management
+  // for landlords and small property managers. The top level is PRODUCTION
+  // (yarn deploy); "staging" is at the bottom (yarn deploy:staging); dev is
+  // yarn dev. Each has its own Worker, sign-in database, KV, queues,
+  // Workflow, rate-limit counter, Neon branch and secrets: nothing is shared.
+  "name": "learn-mcp-step-21",
+  "main": "src/index.ts",
+  // The day this step was created. Node.js compatibility is on by default
+  // from 2026-08-04, so no nodejs_compat flag is needed.
+  "compatibility_date": "2026-12-05",
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 1,
+    "logs": { "enabled": true, "invocation_logs": true },
+    "traces": { "enabled": true, "head_sampling_rate": 1 }
+  },
+  // Sign-in data only (Better Auth): users, sessions, companies, roles. The
+  // free plan's 10 D1 databases are all in use, so production shares step 13's
+  // (as steps 14 to 20 do): companies and users are separate per company;
+  // business data is in this product's own Neon project. Not a secret.
+  "d1_databases": [
+    {
+      "binding": "AUTH_DB",
+      "database_name": "learn-mcp-step-13-auth",
+      "database_id": "1d842a0b-6703-4d06-907b-79e96a70fdca",
+      "migrations_dir": "migrations"
+    }
+  ],
+  // Small, read-mostly caches keyed by company (org:<orgId>:...): placement,
+  // settings, plan. Up to a minute stale is fine; changes delete the key.
+  "kv_namespaces": [{ "binding": "CACHE", "id": "2f4e9dcfa57846fd8fe7106c6efb01ec" }],
+  // Per-user state (rate limit, webhook subscriptions, spent confirmations),
+  // org:<orgId>:user:<userId>; and per-company usage against the plan, org:<orgId>.
+  "durable_objects": {
+    "bindings": [
+      { "name": "USER_STATE", "class_name": "UserState" },
+      { "name": "COMPANY_USAGE", "class_name": "CompanyUsage" }
+    ]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["UserState", "CompanyUsage"] }],
+  // Background work in the same Worker: bank statement imports (queue +
+  // dead-letter queue) and events (record, then deliver webhooks).
+  "queues": {
+    "producers": [
+      { "binding": "BANK_IMPORTS", "queue": "learn-mcp-step-21-bank-imports" },
+      { "binding": "EVENTS", "queue": "learn-mcp-step-21-events" }
+    ],
+    "consumers": [
+      { "queue": "learn-mcp-step-21-events", "max_batch_size": 10, "max_batch_timeout": 2, "max_retries": 5 },
+      {
+        "queue": "learn-mcp-step-21-bank-imports",
+        "max_batch_size": 10,
+        "max_batch_timeout": 5,
+        "max_retries": 3,
+        "retry_delay": 10,
+        "dead_letter_queue": "learn-mcp-step-21-bank-imports-dlq"
+      },
+      { "queue": "learn-mcp-step-21-bank-imports-dlq", "max_batch_size": 10, "max_batch_timeout": 5, "max_retries": 3 }
+    ]
+  },
+  // 120 MCP requests per user per minute, any method (step 16).
+  "ratelimits": [{ "name": "MCP_RATE_LIMIT", "namespace_id": "1021", "simple": { "limit": 120, "period": 60 } }],
+  // One durable run per rent invoice: wait until overdue, remind, wait for payment.
+  "workflows": [{ "name": "learn-mcp-step-21-rent-reminders", "binding": "RENT_REMINDERS", "class_name": "RentReminderWorkflow" }],
+  "vars": {
+    "BETTER_AUTH_URL": "https://learn-mcp-step-21.mujtabamcp.workers.dev",
+    "SSO_DOMAIN_VERIFICATION": "on",
+    "AUTH_RATE_LIMIT": "on"
+  },
+
+  // --- STAGING: learn-mcp-step-21-staging (yarn deploy:staging) ---
+  // Bindings aren't inherited, so each is repeated with staging's own resource.
+  "env": {
+    "staging": {
+      "name": "learn-mcp-step-21-staging",
+      // Step 12's sign-in database, shared only with step 12 and step 18
+      // staging, never with production (see step 18's RELEASE.md).
+      "d1_databases": [
+        {
+          "binding": "AUTH_DB",
+          "database_name": "learn-mcp-step-12-auth",
+          "database_id": "673d082f-8299-4786-b9b6-7e0ee8eb4bf2",
+          "migrations_dir": "migrations"
+        }
+      ],
+      "kv_namespaces": [{ "binding": "CACHE", "id": "97f497276059453297b0e8e153bf7aae" }],
+      "durable_objects": {
+        "bindings": [
+          { "name": "USER_STATE", "class_name": "UserState" },
+          { "name": "COMPANY_USAGE", "class_name": "CompanyUsage" }
+        ]
+      },
+      "migrations": [{ "tag": "v1", "new_sqlite_classes": ["UserState", "CompanyUsage"] }],
+      "queues": {
+        "producers": [
+          { "binding": "BANK_IMPORTS", "queue": "learn-mcp-step-21-staging-bank-imports" },
+          { "binding": "EVENTS", "queue": "learn-mcp-step-21-staging-events" }
+        ],
+        "consumers": [
+          { "queue": "learn-mcp-step-21-staging-events", "max_batch_size": 10, "max_batch_timeout": 2, "max_retries": 5 },
+          {
+            "queue": "learn-mcp-step-21-staging-bank-imports",
+            "max_batch_size": 10,
+            "max_batch_timeout": 5,
+            "max_retries": 3,
+            "retry_delay": 10,
+            "dead_letter_queue": "learn-mcp-step-21-staging-bank-imports-dlq"
+          },
+          { "queue": "learn-mcp-step-21-staging-bank-imports-dlq", "max_batch_size": 10, "max_batch_timeout": 5, "max_retries": 3 }
+        ]
+      },
+      "ratelimits": [{ "name": "MCP_RATE_LIMIT", "namespace_id": "1121", "simple": { "limit": 120, "period": 60 } }],
+      "workflows": [
+        { "name": "learn-mcp-step-21-staging-rent-reminders", "binding": "RENT_REMINDERS", "class_name": "RentReminderWorkflow" }
+      ],
+      "vars": {
+        "BETTER_AUTH_URL": "https://learn-mcp-step-21-staging.mujtabamcp.workers.dev",
+        "SSO_DOMAIN_VERIFICATION": "on",
+        "AUTH_RATE_LIMIT": "on"
+      }
+    }
+  }
+}

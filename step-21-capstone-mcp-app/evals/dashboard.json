@@ -1,0 +1,15 @@
+{
+  "about": "Step 21 dashboard eval set: 10 requests an owner or manager would make of the intent-driven portfolio dashboard. For each: the tool (portfolio_dashboard, or the single-view tool that is just as right) and the panels that must be among those chosen (argsMatch includes: any order, extra panels allowed). Run with `yarn evals --set dashboard`.",
+  "prompts": [
+    { "id": "pd-01", "who": "owner", "prompt": "How are we doing?", "tool": "portfolio_dashboard", "args": { "panels": ["kpis"] }, "argsMatch": "includes" },
+    { "id": "pd-02", "who": "manager", "prompt": "What needs my attention today?", "tool": "portfolio_dashboard", "args": { "panels": ["arrears", "open_tickets"] }, "argsMatch": "includes" },
+    { "id": "pd-03", "who": "owner", "prompt": "What's empty, and how full is each building?", "tool": "portfolio_dashboard", "args": { "panels": ["vacant_units", "occupancy_by_property"] }, "argsMatch": "includes" },
+    { "id": "pd-04", "who": "owner", "prompt": "Show me rent collections over the last six months next to who is behind.", "tool": "portfolio_dashboard", "args": { "panels": ["collections_trend", "arrears"] }, "argsMatch": "includes" },
+    { "id": "pd-05", "who": "manager", "prompt": "Which leases are coming up for renewal soon?", "tool": "portfolio_dashboard", "args": { "panels": ["leases_ending"] }, "argsMatch": "includes" },
+    { "id": "pd-06", "who": "owner", "prompt": "Give me a morning briefing: numbers, arrears, repairs, renewals.", "tool": "portfolio_dashboard", "args": { "panels": ["kpis", "arrears", "open_tickets", "leases_ending"] }, "argsMatch": "includes" },
+    { "id": "pd-07", "who": "manager", "prompt": "Are we collecting more rent than last month?", "tool": "portfolio_dashboard", "args": { "panels": ["kpis"] }, "argsMatch": "includes", "also": ["rent_roll"] },
+    { "id": "pd-08", "who": "manager", "prompt": "Which urgent repairs are open, and who owes us the most?", "tool": "portfolio_dashboard", "args": { "panels": ["open_tickets", "arrears"] }, "argsMatch": "includes" },
+    { "id": "pd-09", "who": "staff", "prompt": "Show me this month's rent roll.", "tool": "rent_roll", "also": ["portfolio_dashboard"] },
+    { "id": "pd-10", "who": "owner", "prompt": "Prepare a one-screen summary for my meeting with the building owners.", "tool": "portfolio_dashboard", "args": { "panels": ["kpis"] }, "argsMatch": "includes" }
+  ]
+}
