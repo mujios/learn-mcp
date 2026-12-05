@@ -41,7 +41,7 @@ async function migrateDatabase(connectionString: string, label: string): Promise
     return module.migrateDatabase(connectionString, label);
   }
   const directory = new URL("../db/migrations/", import.meta.url);
-  const files = readdirSync(directory).filter((file) => /^d{3}_[a-z0-9_]+.sql$/.test(file)).sort();
+  const files = readdirSync(directory).filter((file) => /^\d{3}_[a-z0-9_]+\.sql$/.test(file)).sort();
   await connected(connectionString, async (client) => {
     await client.query("CREATE TABLE IF NOT EXISTS schema_migrations (version text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())");
     for (const file of files) {
